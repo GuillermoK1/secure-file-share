@@ -1,15 +1,16 @@
 # Owner and client pages, first version
 
-This is the exact form of what step 4 of `plan.md` describes. If the two disagree, the plan wins. The privacy notice and its link belong to step 5, and the demo page to step 6.
+This is the exact form of what steps 4 and 5 of `plan.md` describe. If the two disagree, the plan wins. The demo page belongs to step 6.
 
 ## Build
 
-- `src/pages/owner/` becomes `/` of the owner Worker. `src/pages/client/` becomes `/u` of the client Worker. `src/pages/shared/` holds what both use, and `src/pages/public/` the `_headers` file and the icon.
-- Each page is its own Vite build, into `dist/pages/owner/` and `dist/pages/client/`, so no owner code can end up in the client Worker.
+- `src/pages/owner/` becomes `/` of the owner Worker. `src/pages/client/` becomes `/u` and `/privacy` of the client Worker. `src/pages/shared/` holds what both use, and `src/pages/public/` the `_headers` file and the icon.
+- Each Worker has its own Vite build, into `dist/pages/owner/` and `dist/pages/client/`, so no owner code can end up in the client Worker.
 - `assetsInlineLimit` is 0, and there are no source maps.
-- Two values are set when the pages are built. Neither has a default, and the build fails without them or with a bad one:
+- Three values are set when the pages are built. Neither has a default, and the build fails without them or with a bad one:
   - `CLIENT_ORIGIN` (owner page): the exact address that links point to. A wrong one would send clients to somebody else's page.
-  - `RECIPIENT_NAME` (client page): who receives the files, 1 to 80 characters.
+  - `RECIPIENT_NAME` (client page and privacy notice): who receives the files, 1 to 80 characters.
+  - `PRIVACY_CONTACT` (privacy notice): the email address for questions about personal data. One plain address, at most 254 characters: letters, digits and `. _ + -`, then `@` and a domain with at least one dot.
 - Each Wrangler config builds its own page through `build.command`, so a deployment can't use an old build. Only the scripts for tests fill in sample values, and a value that is already set wins.
 - Static files are served directly. `run_worker_first` is `["/api/*"]`, and any path without a file reaches the Worker, which refuses it.
 
@@ -73,14 +74,15 @@ If the server answers `key-exists`, read the saved key and compare. If it is thi
 - Link lifetime from 1 to 14 days, 7 by default.
 - After the server accepts it, show the link once with a copy button. Say that it can't be shown again, and what to do if it's lost. A retry after an error uses a new token.
 
-**Requests:** newest first, each with its reference, state (Open, Expired, Closed or Deletion not finished), document types, link expiry, deletion date and files. A refresh button loads them again, and the time of the last update is shown next to it.
+**Requests:** newest first, each with its reference, state (Open, Expired, Closed, Deletion not finished or Deletion overdue), document types, link expiry, "Deleted automatically by" with the deletion date, and files. A refresh button loads them again, and the time of the last update is shown next to it.
 
 - A file shows its cleaned name, or that it is locked, or that its name can't be opened, plus its size and arrival time.
 - **Download** needs the key. A dialog comes first every time: the server can't check files for harmful content, so open only what you expected. It adds a stronger warning when the ending isn't a usual document or picture type.
 - The file is decrypted in the page and saved as `application/octet-stream` through a temporary address, under its cleaned name. It is never displayed. Nothing is saved if decryption fails.
 - **Close** and **Delete** each ask first, and say what will happen. Delete is offered in every state.
+- A request that is still there after its deletion date means that the hourly job isn't working. Its state is "Deletion overdue", unless it is "Deletion not finished", and a warning above the list says: "Automatic deletion is late. Delete the overdue requests yourself, then check the hourly job in Cloudflare."
 
-**Log:** time, what happened, who did it and the request's reference, or "Deleted request". The newest 50 first, with a button for the rest.
+**Log:** time, what happened, who did it and the request's reference, or "Deleted request". The newest 50 first, with a button for the rest. An unfinished upload that the hourly job removed reads "Unfinished upload removed automatically".
 
 ## Client page
 
@@ -88,10 +90,11 @@ If the server answers `key-exists`, read the saved key and compare. If it is thi
 2. Ask the server for the request. Unknown, expired and closed links all show the same message, with the advice to ask for a new one.
 3. Before the button that sends, show:
    - who receives the files and for which reference
-   - the document types asked for
+   - why, with the document types: "`RECIPIENT_NAME` asks for these documents to do its work for you:"
    - that files are encrypted on this device and only the recipient can open them
    - when the link stops working and when the files are deleted
    - the limits
+   - a link to the privacy notice
 4. The client chooses files. One that is empty, over 25 MB or beyond the places left is refused by name, with the reason. Files can be removed before sending.
 5. Files are sent one at a time, to save memory on a phone. For each one: read, encrypt with a new file id, reserve, send. The state is Waiting, Encrypting, Sending with a progress bar, Received with the time, or Not sent with the reason.
 6. Only the server's 200 answer counts as received. A file that failed can be sent again, with a new id and a new encryption.
@@ -100,6 +103,14 @@ If the server answers `key-exists`, read the saved key and compare. If it is thi
 9. At the end, say how many files arrived and that the page can be closed. More can be added while there is room.
 
 The key and the token are read again from the address after a reload, so nothing has to be stored. A browser without Web Crypto gets a clear message instead of a form.
+
+## Privacy notice
+
+A page of its own at `/privacy` of the client Worker. The exact text is in `privacy-notice.md`, where `{recipient}` and `{contact}` stand for the two values set at build time. The numbers come from `src/shared/limits.ts`, and a test compares the whole page with that file.
+
+- The contact address is a `mailto:` link.
+- The client page links to it as "Privacy notice (opens in a new tab)", before the button that sends, and also when a link can't be used. It opens in a new tab with `rel="noopener"`, so chosen files are not lost and the notice never gets the part after `#`.
+- The page sends no request to the API and needs no link.
 
 ## Tests
 
@@ -110,6 +121,6 @@ They run the production build, never Vite's development server, on both Workers 
 - **Secrets:** every request either page makes is recorded. None has the recovery code, private key, file name or contents. The token goes only to the client Worker, only in `Authorization`. Storage, cookies and the console stay empty.
 - **Phone:** the flow at 320 and 390 pixels wide, with touch and no sideways scrolling.
 - **Keyboard:** the flow with keys only.
-- **Accessibility:** `axe-core` finds nothing in any main view.
+- **Accessibility:** `axe-core` finds nothing in any main view, including the privacy notice.
 - **Failures:** expired sign-in by 401 and by redirect, wrong code, damaged link, unusable link, changed file, lost connection, full request, daily limit and a hostile file name.
 - The client build contains no owner route, and the pages follow the code rules above.
