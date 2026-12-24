@@ -2,6 +2,7 @@
 export const SAMPLE_VALUES = {
   CLIENT_ORIGIN: 'http://localhost:8790',
   RECIPIENT_NAME: 'Example Accounting',
+  PRIVACY_CONTACT: 'privacy@example.com',
 };
 
 /** A value that is already set wins. */

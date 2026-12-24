@@ -34,7 +34,7 @@ describe.each(['owner', 'client'] as const)('the %s Worker', (site) => {
     const files = built(site);
     expect(files.length).toBeGreaterThanOrEqual(4);
     for (const file of files) {
-      const route = file === 'index.html' ? '/' : file === 'u.html' ? '/u' : `/${file}`;
+      const route = file === 'index.html' ? '/' : file.endsWith('.html') ? `/${file.slice(0, -5)}` : `/${file}`;
       const answer = await get(api.origins[site], route);
       expect([route, answer.status]).toEqual([route, 200]);
       const headers = Object.fromEntries(answer.headers);
@@ -58,4 +58,11 @@ describe.each(['owner', 'client'] as const)('the %s Worker', (site) => {
     const answer = await send(`${api.origins[site]}/api/nothing`);
     expect(answer.code).toBe(site === 'owner' ? 'sign-in-required' : 'not-found');
   });
+});
+
+it('serves the privacy notice at /privacy with the exact headers', async () => {
+  const answer = await get(api.origins.client, '/privacy');
+  expect(answer.status).toBe(200);
+  expect(Object.fromEntries(answer.headers)).toMatchObject(HEADERS);
+  expect(await answer.text()).toContain('<title>Privacy notice</title>');
 });

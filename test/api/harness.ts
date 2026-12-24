@@ -209,27 +209,50 @@ export async function startApi({ pages = false } = {}) {
   });
   const without = (name: keyof typeof settings) =>
     Object.fromEntries(Object.entries(settings).filter(([key]) => key !== name));
+  /** The same owner Worker and database, with one of the faulty buckets below. */
+  const faulty = (name: string, entrypoint: string) =>
+    worker(name, 'owner-worker', { r2Buckets: {}, serviceBindings: { BUCKET: { name: 'faulty', entrypoint } } });
+  /** Everything the Workers write to the console. */
+  const logs: string[] = [];
 
   const mf = new Miniflare(
     convertV4MiniflareOptions({
+      handleStructuredLogs: ({ message }) => logs.push(message),
       workers: [
         worker('owner', 'owner-worker', pages ? { assets: assetsOf('owner-worker') } : {}),
         worker('client', 'client-worker', pages ? { assets: assetsOf('client-worker') } : {}),
         worker('no-domain', 'owner-worker', { bindings: without('TEAM_DOMAIN') }),
         worker('no-audience', 'owner-worker', { bindings: without('ACCESS_AUD') }),
         worker('no-email', 'owner-worker', { bindings: without('OWNER_EMAIL') }),
-        // The same owner Worker and database, with a bucket whose every call fails.
-        worker('broken-bucket', 'owner-worker', {
-          r2Buckets: {},
-          serviceBindings: { BUCKET: { name: 'faulty', entrypoint: 'FaultyBucket' } },
-        }),
+        // Every call fails.
+        faulty('broken-bucket', 'FaultyBucket'),
+        // Listing fails for each prefix marked in the real bucket with "test-fail/<prefix>".
+        faulty('list-fails', 'ListFails'),
+        faulty('delete-fails', 'DeleteFails'),
         {
           name: 'faulty',
           modules: true,
           compatibilityDate: '2026-12-01',
+          r2Buckets: { REAL: 'bucket' },
           script: `import { WorkerEntrypoint } from 'cloudflare:workers';
             export class FaultyBucket extends WorkerEntrypoint {
               list() { throw new Error('forced'); }
+              delete() { throw new Error('forced'); }
+            }
+            // Only the fields the Workers use, because R2 objects can't be passed between Workers.
+            const list = async (bucket, options) => {
+              const { objects, truncated, cursor } = await bucket.list(options);
+              return { objects: objects.map(({ key }) => ({ key })), truncated, cursor };
+            };
+            export class ListFails extends WorkerEntrypoint {
+              async list(options) {
+                if (await this.env.REAL.head('test-fail/' + options.prefix)) throw new Error('forced');
+                return list(this.env.REAL, options);
+              }
+              delete(keys) { return this.env.REAL.delete(keys); }
+            }
+            export class DeleteFails extends WorkerEntrypoint {
+              list(options) { return list(this.env.REAL, options); }
               delete() { throw new Error('forced'); }
             }
             export default { fetch: () => new Response(null) };`,
@@ -355,8 +378,17 @@ export async function startApi({ pages = false } = {}) {
     expect((await usage())['total_bytes']).toBe(sum['bytes'] + preset);
   }
 
+  /** Starts the real scheduled handler of a built owner Worker. */
+  async function runJob(time: number, name = 'owner'): Promise<string> {
+    const target = await mf.getWorker(name);
+    const { outcome } = await target.scheduled({ scheduledTime: new Date(time), cron: '17 * * * *' });
+    return outcome;
+  }
+
   return {
     mf,
+    logs,
+    runJob,
     db,
     bucket,
     origins,

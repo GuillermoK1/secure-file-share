@@ -58,8 +58,12 @@ watch(
   { immediate: true },
 );
 
+/** Still there after its deletion date, so the hourly job isn't working. */
+const isOverdue = (request: StoredRequest) => request.deleteAt < Date.now();
+
 function stateOf(request: StoredRequest): string {
   if (request.status === 'deleting') return 'Deletion not finished';
+  if (isOverdue(request)) return 'Deletion overdue';
   if (request.status === 'closed') return 'Closed';
   return request.expiresAt <= Date.now() ? 'Expired' : 'Open';
 }
@@ -135,6 +139,9 @@ async function confirm() {
     <span class="hint">Last updated at {{ formatTime(updatedAt) }}</span>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-if="!requests.length">No requests yet.</p>
+    <p v-if="requests.some(isOverdue)" class="warning">
+      Automatic deletion is late. Delete the overdue requests yourself, then check the hourly job in Cloudflare.
+    </p>
 
     <ul class="plain">
       <li v-for="request in requests" :key="request.id">
@@ -143,7 +150,7 @@ async function confirm() {
           State: <strong>{{ stateOf(request) }}</strong><br>
           Asked for: {{ request.documentTypes.map((type) => DOCUMENT_LABELS[type]).join(', ') }}<br>
           Link expiry: {{ formatDate(request.expiresAt) }}<br>
-          Deletion date: {{ formatDate(request.deleteAt) }}
+          Deleted automatically by: {{ formatDate(request.deleteAt) }}
         </p>
         <p v-if="!request.files.length">No files yet.</p>
         <ul v-else>

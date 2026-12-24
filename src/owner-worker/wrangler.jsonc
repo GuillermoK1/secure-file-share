@@ -6,6 +6,8 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
+  // The hourly job. It is not a route, so nobody can start it from outside.
+  "triggers": { "crons": ["17 * * * *"] },
   "observability": { "enabled": false },
   "send_metrics": false,
   // Builds the page before every deployment. npm finds the project from any folder inside it, which a

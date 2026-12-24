@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildClientLink } from '../../src/shared/crypto/link';
+import { createOwnerKey, unlockOwnerKey } from '../../src/shared/crypto/owner-key';
 import * as ui from './support';
 
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -55,6 +57,25 @@ describe.each([320, 390, 1280])('at %i pixels wide', (width) => {
     await watched.page.goto(url);
     return watched;
   }
+
+  it('shows the privacy notice, which asks the server and the browser for nothing', async () => {
+    const before = site.log.length;
+    const notice = await open(`${site.client.origin}/privacy`);
+    await ui.see(notice.page, 'Your rights');
+    await check(notice.page, 'privacy notice');
+    expect([notice.violations, notice.errors, notice.console]).toEqual([[], [], []]);
+    expect(site.log.slice(before).filter((r) => r.url.startsWith('/api/'))).toEqual([]);
+    expect(
+      await notice.page.evaluate(async () => [
+        localStorage.length,
+        sessionStorage.length,
+        (await indexedDB.databases()).length,
+        document.cookie,
+      ]),
+    ).toEqual([0, 0, 0, '']);
+    expect(await session.browser.cookies()).toEqual([]);
+    await notice.page.close();
+  });
 
   it('works through the whole flow', async () => {
     const owner = await open(site.owner.origin);
@@ -120,4 +141,117 @@ describe.each([320, 390, 1280])('at %i pixels wide', (width) => {
       expect([watched.violations, watched.errors]).toEqual([[], []]);
     }
   }, 90_000);
+});
+
+const LINK = 'Privacy notice (opens in a new tab)';
+
+/** The notice file as blocks, each with the element it should be shown as. */
+function expectedNotice(): [string, string][] {
+  return readFileSync(new URL('../../docs/privacy-notice.md', import.meta.url), 'utf8')
+    .replaceAll('{recipient}', ui.RECIPIENT_NAME)
+    .replaceAll('{contact}', ui.PRIVACY_CONTACT)
+    .split(/\r?\n/)
+    .filter((line) => line.trim())
+    .map((line) => {
+      const [, mark, text] = /^(##? |- )?(.*)$/.exec(line.trim())!;
+      return [{ '# ': 'H1', '## ': 'H2', '- ': 'LI' }[mark ?? ''] ?? 'P', text!];
+    });
+}
+
+describe('the privacy notice and its link', () => {
+  let site: ui.Site;
+  let session: ui.Session;
+  let link = '';
+
+  beforeAll(async () => {
+    site = await ui.startSite();
+    session = await ui.startBrowser();
+    const saved = await site.saveKey();
+    const keyPair = await unlockOwnerKey(saved.lockedKey, saved.recoveryCode);
+    const { token } = await site.api.createRequest();
+    link = site.local(await buildClientLink(ui.CLIENT_ORIGIN, token, keyPair.publicKey));
+  }, 60_000);
+  afterAll(async () => {
+    await session?.stop();
+    await site?.stop();
+  });
+
+  it('shows exactly the text of the notice file', async () => {
+    const { page } = await ui.openPage(session, `${site.client.origin}/privacy`);
+    await ui.see(page, 'Your rights');
+    const shown = await page.$$eval('h1, h2, h3, p, li', (all) =>
+      all.map((e) => [e.tagName, (e as HTMLElement).innerText.replace(/\s+/g, ' ').trim()]),
+    );
+    const expected = expectedNotice();
+    expect(shown).toEqual(expected);
+    // Nothing is shown outside those elements either.
+    expect((await ui.textOf(page)).replace(/\s+/g, ' ').trim()).toBe(expected.map(([, text]) => text).join(' '));
+    const addresses = await page.$$eval('a', (all) => all.map((a) => [a.textContent, a.getAttribute('href')]));
+    expect(addresses.length).toBeGreaterThanOrEqual(1);
+    for (const address of addresses) {
+      expect(address).toEqual([ui.PRIVACY_CONTACT, `mailto:${ui.PRIVACY_CONTACT}`]);
+    }
+    await page.close();
+  });
+
+  it('links to it before the send button, in a new tab that keeps the files and learns nothing', async () => {
+    const { page } = await ui.openPage(session, link);
+    await ui.chooseFiles(page, session.file('sample.txt', 'made-up sample'));
+    await ui.role(page, 'button', 'Send 1 file');
+    const anchor = (await page.$('a[href="/privacy"]'))!;
+    expect(
+      await anchor.evaluate((a) => {
+        const button = [...document.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Send 1 file')!;
+        const style = getComputedStyle(a);
+        return [
+          a.textContent!.trim(),
+          a.getAttribute('target'),
+          a.getAttribute('rel'),
+          style.textDecorationLine,
+          Boolean(a.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING),
+        ];
+      }),
+    ).toEqual([LINK, '_blank', 'noopener', 'underline', true]);
+
+    const before = site.log.length;
+    const opened = session.browser.waitForTarget((target) => target.url().includes('/privacy'));
+    await anchor.click();
+    const tab = (await (await opened).page())!;
+    await ui.see(tab, 'Your rights');
+    expect(tab.url()).toBe(`${site.client.origin}/privacy`);
+    expect(await tab.evaluate(() => window.opener === null)).toBe(true);
+
+    const [token, publicKey] = new URL(link).hash.slice(1).split('.') as [string, string];
+    const made = site.log.slice(before);
+    expect(made.some((r) => r.url === '/privacy')).toBe(true);
+    for (const request of made) {
+      const all = `${request.url} ${JSON.stringify(request.headers)} ${request.body}`;
+      expect(request.url.startsWith('/api/')).toBe(false);
+      expect(all).not.toContain(token);
+      expect(all).not.toContain(publicKey);
+    }
+    await tab.close();
+
+    await page.bringToFront();
+    await ui.see(page, 'sample.txt');
+    await ui.role(page, 'button', 'Send 1 file');
+    await page.close();
+  });
+
+  it('keeps the link when the client link cannot be used', async () => {
+    const unknown = link.replace(/#[^.]+/, `#${'A'.repeat(43)}`);
+    for (const [address, message] of [
+      [`${site.client.origin}/u#damaged`, 'incomplete or damaged'],
+      [unknown, 'This link is not available.'],
+    ] as const) {
+      const { page } = await ui.openPage(session, address);
+      await ui.see(page, message);
+      await ui.see(page, LINK);
+      expect(await page.$eval('a[href="/privacy"]', (a) => [a.getAttribute('target'), a.getAttribute('rel')])).toEqual([
+        '_blank',
+        'noopener',
+      ]);
+      await page.close();
+    }
+  });
 });

@@ -225,11 +225,11 @@ Encryption lowers the risk, but the files are still personal data, so the usual 
 
 - [x] Ask the owner for a neutral reference such as `2026-014`, not a client’s name. The server can read this field.
 - [x] Let the owner pick document types from a list, and ask them to request only what they need.
-- [ ] Before the upload button, show who receives the files, why, when they are deleted, and a link to the privacy notice.
+- [x] Before the upload button, show who receives the files, why, when they are deleted, and a link to the privacy notice.
 - [ ] Delete from R2 first, then from D1, and log the result. Add an R2 [lifecycle rule](https://developers.cloudflare.com/r2/buckets/object-lifecycles/) that removes anything older than 30 days, in case the hourly job fails.
-- [ ] State in the notice that deleted database records stay recoverable for [7 more days](https://developers.cloudflare.com/d1/platform/limits/). The files themselves are not in that database.
+- [x] State in the notice that deleted database records stay recoverable for [7 more days](https://developers.cloudflare.com/d1/platform/limits/). The files themselves are not in that database.
 - [ ] Accept Cloudflare’s data processing agreement and name Cloudflare in the notice. EU jurisdiction covers where data is stored, not where every request is handled.
-- [ ] Use no analytics or advertising cookies. Mention the Access sign-in cookie in the notice.
+- [x] Use no analytics or advertising cookies. Mention the Access sign-in cookie in the notice.
 - [ ] Write down what you would do after a breach, including who to notify and the 72-hour deadline for telling the authority.
 
 **If another business uses it,** that business decides why the data is collected, and you process it for them. You then need a contract that covers the points in [Article 28](https://gdpr-info.eu/art-28-gdpr/), including deletion, security and Cloudflare’s role. Until you have one, use sample files only.

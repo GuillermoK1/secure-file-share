@@ -1,6 +1,7 @@
 import { Refusal, respond } from '../shared/http';
 import { UUID_PATTERN } from '../shared/schemas';
 import { createVerifier } from './access';
+import { runHourlyJob } from './hourly-job';
 import * as routes from './routes';
 
 const REQUEST_PATH = new RegExp(`^/api/owner/requests/(${UUID_PATTERN})$`);
@@ -40,4 +41,5 @@ async function route(request: Request, env: routes.Env): Promise<Response> {
 
 export default {
   fetch: (request, env) => respond(() => route(request, env)),
+  scheduled: (controller, env) => runHourlyJob(env, controller.scheduledTime),
 } satisfies ExportedHandler<routes.Env>;

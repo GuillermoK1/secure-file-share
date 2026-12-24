@@ -13,6 +13,7 @@ import { startApi } from '../api/harness';
 fillSampleValues(process.env);
 export const CLIENT_ORIGIN = process.env['CLIENT_ORIGIN']!;
 export const RECIPIENT_NAME = process.env['RECIPIENT_NAME']!;
+export const PRIVACY_CONTACT = process.env['PRIVACY_CONTACT']!;
 
 export type Engine = 'chrome' | 'firefox';
 

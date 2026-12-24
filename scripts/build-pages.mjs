@@ -3,11 +3,14 @@ import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import vue from '@vitejs/plugin-vue';
 import { build } from 'vite';
-import { checkClientOrigin, checkRecipientName } from './build-values.mjs';
+import { checkClientOrigin, checkPrivacyContact, checkRecipientName } from './build-values.mjs';
 
 const PAGES = {
-  owner: { entry: 'index.html', variable: 'CLIENT_ORIGIN', check: checkClientOrigin },
-  client: { entry: 'u.html', variable: 'RECIPIENT_NAME', check: checkRecipientName },
+  owner: { entries: ['index.html'], values: { CLIENT_ORIGIN: checkClientOrigin } },
+  client: {
+    entries: ['u.html', 'privacy.html'],
+    values: { RECIPIENT_NAME: checkRecipientName, PRIVACY_CONTACT: checkPrivacyContact },
+  },
 };
 
 function fail(message) {
@@ -17,12 +20,14 @@ function fail(message) {
 
 const name = process.argv[2];
 if (!Object.hasOwn(PAGES, name ?? '')) fail('Use: node scripts/build-pages.mjs <owner|client>');
-const { entry, variable, check } = PAGES[name];
-let value;
-try {
-  value = check(process.env[variable]);
-} catch (error) {
-  fail(`The ${name} page was not built. ${error.message}`);
+const { entries, values } = PAGES[name];
+const define = {};
+for (const [variable, check] of Object.entries(values)) {
+  try {
+    define[`__${variable}__`] = JSON.stringify(check(process.env[variable]));
+  } catch (error) {
+    fail(`The ${name} page was not built. ${error.message}`);
+  }
 }
 
 process.env.NODE_ENV = 'production';
@@ -36,7 +41,7 @@ await build({
   root,
   publicDir: `${project}/src/pages/public`,
   plugins: [vue({ features: { optionsAPI: false } })],
-  define: { [`__${variable}__`]: JSON.stringify(value) },
+  define,
   logLevel: 'warn',
   build: {
     outDir: `${project}/dist/pages/${name}`,
@@ -44,6 +49,6 @@ await build({
     assetsInlineLimit: 0,
     sourcemap: false,
     modulePreload: { polyfill: false },
-    rolldownOptions: { input: `${root}/${entry}` },
+    rolldownOptions: { input: entries.map((entry) => `${root}/${entry}`) },
   },
 });

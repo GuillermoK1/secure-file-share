@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkClientOrigin, checkRecipientName } from '../../scripts/build-values.mjs';
+import { fillSampleValues } from '../../scripts/sample-values.mjs';
+import { checkClientOrigin, checkPrivacyContact, checkRecipientName } from '../../scripts/build-values.mjs';
 import { path } from '../api/harness';
 
 const files = (folder: string) =>
@@ -37,13 +38,43 @@ describe('build values', () => {
     }
   });
 
+  it('takes one plain email address as the privacy contact', () => {
+    const longest = `${'a'.repeat(242)}@example.com`;
+    for (const good of ['privacy@example.com', 'First.Last+data_1-x@mail.example.co.uk', longest]) {
+      expect(checkPrivacyContact(good)).toBe(good);
+    }
+    for (const bad of [
+      undefined,
+      '',
+      'privacy',
+      'privacy@example',
+      '@example.com',
+      'privacy@.com',
+      'privacy@example.',
+      'a@b@example.com',
+      ' privacy@example.com',
+      'privacy@example.com\n',
+      'privacy@example.com?subject=x',
+      'privacy@example.com,other@example.com',
+      'Privacy <privacy@example.com>',
+      'mailto:privacy@example.com',
+      'priv%40cy@example.com',
+      'privacidad-ñ@example.com',
+      `a${longest}`,
+    ]) {
+      expect(() => checkPrivacyContact(bad)).toThrow('PRIVACY_CONTACT');
+    }
+  });
+
   it.each([
     ['owner', 'CLIENT_ORIGIN', undefined],
     ['owner', 'CLIENT_ORIGIN', 'http://files.example.com'],
     ['client', 'RECIPIENT_NAME', undefined],
     ['client', 'RECIPIENT_NAME', 'a'.repeat(81)],
+    ['client', 'PRIVACY_CONTACT', undefined],
+    ['client', 'PRIVACY_CONTACT', 'not-an-address'],
   ])('stops the %s build when %s is %j', (page, variable, value) => {
-    const env: NodeJS.ProcessEnv = { ...process.env };
+    const env: NodeJS.ProcessEnv = fillSampleValues({ ...process.env });
     if (value === undefined) delete env[variable];
     else env[variable] = value;
     const run = spawnSync(process.execPath, [path('scripts/build-pages.mjs'), page], { env, encoding: 'utf8' });
@@ -67,6 +98,13 @@ describe('the built pages', () => {
     }
     // The control: the same search does find them in the owner build.
     expect(files('dist/pages/owner').some(({ text }) => text.includes('/api/owner'))).toBe(true);
+  });
+
+  it('has the privacy notice in the client build and not in the owner build', () => {
+    const holds = (site: string, what: string) => files(`dist/pages/${site}`).some(({ text }) => text.includes(what));
+    for (const what of ['Who is responsible', 'How long it is kept']) {
+      expect([what, holds('client', what), holds('owner', what)]).toEqual([what, true, false]);
+    }
   });
 
   it('has no source maps and no inline code', () => {

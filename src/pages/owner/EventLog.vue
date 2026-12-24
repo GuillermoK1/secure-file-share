@@ -18,6 +18,9 @@ const EVENTS: Record<string, string> = {
 };
 const ACTORS: Record<string, string> = { owner: 'by you', client: 'by the client', system: 'automatically' };
 
+/** An unfinished upload that the hourly job removed. */
+const removed = (event: LogEvent) => event.type === 'file-failed' && event.actor === 'system';
+
 const all = ref(false);
 const shown = computed(() => (all.value ? props.events : props.events.slice(0, FIRST)));
 const references = computed(() => new Map(props.requests.map((request) => [request.id, request.reference])));
@@ -30,7 +33,10 @@ const references = computed(() => new Map(props.requests.map((request) => [reque
     <ul class="plain">
       <li v-for="(event, index) in shown" :key="index">
         {{ formatDate(event.at) }}<br>
-        <strong>{{ EVENTS[event.type] ?? event.type }}</strong> {{ ACTORS[event.actor] ?? `by ${event.actor}` }}
+        <strong v-if="removed(event)">Unfinished upload removed automatically</strong>
+        <template v-else>
+          <strong>{{ EVENTS[event.type] ?? event.type }}</strong> {{ ACTORS[event.actor] ?? `by ${event.actor}` }}
+        </template>
         <template v-if="event.requestId">
           <br>Request: {{ references.get(event.requestId) ?? 'Deleted request' }}
         </template>

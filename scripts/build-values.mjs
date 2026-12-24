@@ -1,4 +1,4 @@
-// Checks for the two values that are built into the pages. Neither has a default.
+// Checks for the values that are built into the pages. None has a default.
 
 /** The same rule as buildClientLink: an exact https origin, or http for localhost. */
 export function checkClientOrigin(value) {
@@ -28,6 +28,17 @@ export function checkRecipientName(value) {
   if (!valid) {
     throw new Error(
       'RECIPIENT_NAME must say who receives the files: 1 to 80 characters, with no space at either end.',
+    );
+  }
+  return value;
+}
+
+export function checkPrivacyContact(value) {
+  const valid =
+    typeof value === 'string' && value.length <= 254 && /^[A-Za-z0-9._+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z0-9-]+$/.test(value);
+  if (!valid) {
+    throw new Error(
+      'PRIVACY_CONTACT must be one plain email address for questions about personal data, such as privacy@example.com.',
     );
   }
   return value;

@@ -7,6 +7,7 @@ import { messageOf } from '../shared/http';
 import { announcement, broken, showFirst } from '../shared/state';
 import ViewHeading from '../shared/ViewHeading.vue';
 import { getRequest, type RequestInfo } from './api';
+import PrivacyLink from './PrivacyLink.vue';
 import SendFiles from './SendFiles.vue';
 
 type View =
@@ -74,13 +75,14 @@ void load();
       <ViewHeading :level="2">The files cannot be sent</ViewHeading>
       <p role="alert">{{ view.message }} {{ view.advice }}</p>
       <button v-if="view.retry" type="button" class="primary" @click="load">Try again</button>
+      <PrivacyLink />
     </section>
 
     <template v-else>
       <section>
         <ViewHeading :level="2">Request {{ view.request.reference }}</ViewHeading>
         <p><strong>{{ recipient }}</strong> receives your files, for reference {{ view.request.reference }}.</p>
-        <p>Documents asked for:</p>
+        <p>{{ recipient }} asks for these documents to do its work for you:</p>
         <ul>
           <li v-for="type in view.request.documentTypes" :key="type">{{ DOCUMENT_LABELS[type] }}</li>
         </ul>
@@ -92,6 +94,7 @@ void load();
         <p>
           Limits: up to {{ MAX_FILES_PER_REQUEST }} files, each {{ formatSize(view.request.maxFileBytes) }} at most.
         </p>
+        <PrivacyLink />
       </section>
       <SendFiles :token="view.token" :public-key="view.publicKey" :request="view.request" />
     </template>

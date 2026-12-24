@@ -8,6 +8,7 @@ import { unlockOwnerKey } from '../../src/shared/crypto/owner-key';
 import { createOwnerKey } from '../../src/shared/crypto/owner-key';
 import { DAY_MS, MAX_FILES_PER_REQUEST, MAX_TOTAL_BYTES, MAX_UPLOADS_PER_DAY } from '../../src/shared/limits';
 import { fakeSealed, realSealed } from '../api/harness';
+import { formatDate } from '../../src/pages/shared/format';
 import * as ui from './support';
 
 let site: ui.Site;
@@ -311,6 +312,59 @@ describe('the owner page at work', () => {
     const deleting = await card(page, 'state-deleting');
     expect(deleting.text).toContain('State: Deletion not finished');
     expect(deleting.buttons).toEqual(['Delete']);
+    await page.close();
+  });
+
+  it('warns about requests that are still there after their deletion date', async () => {
+    const WARNING =
+      'Automatic deletion is late. Delete the overdue requests yourself, then check the hourly job in Cloudflare.';
+    await request('overdue-open');
+    await request('overdue-deleting');
+    const set = (change: string, reference: string) =>
+      site.api.db.prepare(`UPDATE requests SET ${change} WHERE reference = ?`).bind(reference).run();
+
+    const { page } = await ownerPage();
+    await ui.see(page, 'overdue-open');
+    expect(await ui.textOf(page)).not.toContain(WARNING);
+    expect((await card(page, 'overdue-open')).text).toContain('Deleted automatically by:');
+
+    // A deleting request alone is enough for the warning.
+    await set("delete_at = 1, status = 'deleting'", 'overdue-deleting');
+    await ui.click(page, 'Refresh');
+    await ui.see(page, WARNING);
+    expect((await card(page, 'overdue-deleting')).text).toContain('State: Deletion not finished');
+    expect(await ui.textOf(page)).not.toContain('Deletion overdue');
+
+    await set('delete_at = 1', 'overdue-open');
+    await ui.click(page, 'Refresh');
+    await ui.see(page, 'State: Deletion overdue');
+    expect((await card(page, 'overdue-open')).buttons).toEqual(['Delete']);
+    const shown = await ui.textOf(page);
+    expect(shown.indexOf(WARNING)).toBeLessThan(shown.indexOf('overdue-open'));
+
+    await site.api.db.prepare("DELETE FROM requests WHERE reference LIKE 'overdue-%'").run();
+    await page.close();
+  });
+
+  it('says that an unfinished upload was removed automatically', async () => {
+    await site.api.db
+      .prepare("INSERT INTO events (at, type, actor) VALUES (?, 'file-failed', 'system')")
+      .bind(Date.now())
+      .run();
+    const { page } = await ownerPage();
+    const newest = await page.$eval('section:last-of-type li', (li) => (li as HTMLElement).innerText);
+    expect(newest.split('\n').slice(1)).toEqual(['Unfinished upload removed automatically']);
+    await page.close();
+  });
+
+  it('says that an upload by the client failed', async () => {
+    await site.api.db
+      .prepare("INSERT INTO events (at, type, actor) VALUES (?, 'file-failed', 'client')")
+      .bind(Date.now())
+      .run();
+    const { page } = await ownerPage();
+    const newest = await page.$eval('section:last-of-type li', (li) => (li as HTMLElement).innerText);
+    expect(newest.split('\n').slice(1)).toEqual(['File upload failed by the client']);
     await page.close();
   });
 
@@ -832,5 +886,30 @@ describe('first-time setup', () => {
     await ui.see(page, 'Reload the page.');
     expect(await ui.textOf(page)).not.toContain('New request');
     await page.close();
+  });
+});
+
+describe('what the client is told before sending', () => {
+  /** The page's text above the send button. */
+  async function beforeSending(link: string) {
+    const { page } = await ui.openPage(session, link);
+    await ui.chooseFiles(page, session.file('sample.txt', 'made-up sample'));
+    await ui.see(page, 'Send 1 file');
+    const shown = await ui.textOf(page);
+    await page.close();
+    return shown.slice(0, shown.indexOf('Send 1 file'));
+  }
+
+  it('says why the documents are asked for', async () => {
+    const { link } = await request('told-why');
+    expect(await beforeSending(link)).toContain(`${ui.RECIPIENT_NAME} asks for these documents to do its work for you:`);
+  });
+
+  it('says when the files are deleted at the latest, as the server gives it', async () => {
+    const created = await request('told-when');
+    // Not the usual 7 days after the expiry, so the page can't have worked it out itself.
+    const deleteAt = created.expiresAt + 3 * DAY_MS;
+    await site.api.db.prepare('UPDATE requests SET delete_at = ? WHERE id = ?').bind(deleteAt, created.id).run();
+    expect(await beforeSending(created.link)).toContain(`The files are deleted on ${formatDate(deleteAt)} at the latest.`);
   });
 });
