@@ -1,10 +1,10 @@
-# Owner and client pages, first version
+# Owner, client and demo pages, first version
 
-This is the exact form of what steps 4 and 5 of `plan.md` describe. If the two disagree, the plan wins. The demo page belongs to step 6.
+This is the exact form of what steps 4 to 6 of `plan.md` describe. If the two disagree, the plan wins.
 
 ## Build
 
-- `src/pages/owner/` becomes `/` of the owner Worker. `src/pages/client/` becomes `/u` and `/privacy` of the client Worker. `src/pages/shared/` holds what both use, and `src/pages/public/` the `_headers` file and the icon.
+- `src/pages/owner/` becomes `/` of the owner Worker. `src/pages/client/` becomes `/u`, `/privacy` and `/demo` of the client Worker, with the demo's own files in `src/pages/client/demo/`. `src/pages/shared/` holds what both use, and `src/pages/public/` the `_headers` file and the icon.
 - Each Worker has its own Vite build, into `dist/pages/owner/` and `dist/pages/client/`, so no owner code can end up in the client Worker.
 - `assetsInlineLimit` is 0, and there are no source maps.
 - Three values are set when the pages are built. None has a default, and the build fails without them or with a bad one:
@@ -26,7 +26,9 @@ This is the exact form of what steps 4 and 5 of `plan.md` describe. If the two d
 - `Cross-Origin-Resource-Policy: same-origin`
 - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
 
-## Rules for both pages
+A second rule, for `/demo`, adds the policy `connect-src 'none'`. Cloudflare joins the two values with a comma, and browsers then enforce both policies. Every other spelling of the address, such as `/demo.html`, must redirect to `/demo` or answer 404, so the page is never served without the second policy.
+
+## Rules for all pages
 
 - Vue single-file components only. No `v-html`, no `style` attribute or `:style`, no inline script or handler, and nothing loaded from another address.
 - Nothing is written to `localStorage`, `sessionStorage`, IndexedDB, cookies, the address bar or the console. The pages have no `console` call, and Vue's error handler shows a general message only.
@@ -112,6 +114,37 @@ A page of its own at `/privacy` of the client Worker. The exact text is in `priv
 - The client page links to it as "Privacy notice (opens in a new tab)", before the button that sends, and also when a link can't be used. It opens in a new tab with `rel="noopener"`, so chosen files are not lost and the notice never gets the part after `#`.
 - The page sends no request to the API and needs no link.
 
+## Demo page
+
+A page of its own at `/demo` of the client Worker, for the portfolio. The exact fixed text is in `demo-page.md`. The page needs no link and no build value, and it never shows `RECIPIENT_NAME`. No other page links to it.
+
+- It uses the functions in `src/shared/crypto/` as they are, with no copy and no simplified version. The key is made with `createOwnerKey` and unlocked with `unlockOwnerKey`, as in the real tool.
+- It sends nothing. The code has no `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket` or `EventSource`, doesn't import `http.ts` or `api.ts`, and loads nothing after it has opened. There is no link, form or file field: visitors can't use their own files.
+- Keys, token and results stay in memory and are gone after a reload.
+- Three made-up samples in `src/pages/client/demo/samples.ts`, each under 300 bytes, in ASCII, with "SAMPLE - MADE-UP DATA" as the first line: `sample-payslip.txt`, `sample-proof-of-address.txt` and `sample-invoice.csv`.
+
+**The interactive part**, under the heading "Try it". Each step appears when the one before it is done:
+
+1. **"1. The owner creates a link".** Text: "The owner's browser creates a key pair and a link. The private key never leaves that browser unlocked." The button "Create a sample link" makes a real key and a real token. The link is shown as plain text under "Sample link", never as something to click, with the origin `https://files.example.com`. Below it:
+   - "This link is only an example. It has two pieces after the #, and browsers don't send that part when they load a page."
+   - "The first piece is a token. It lets the client add files. The server stores only its SHA-256 hash."
+   - "The second piece is the owner's public key. It can lock files, but not open them."
+2. **"2. The client encrypts a file".** A list "Sample file", the contents under "Contents of the sample file", and the button "Encrypt this file". Each press uses a new file id.
+3. **"3. What the server would store".** Text: "In this demo, none of this leaves the page. The real tool also stores random ids, dates and a log of what happened."
+   - Under "The server can read": Reference (`2026-014`), Document type, Size of the encrypted file (in bytes), Hash of the link's token, Hash of the encrypted file, Public value for this file.
+   - Under "The server can't read": Encrypted name and type, Encrypted contents. Both are shown in full.
+   - Hashes are hexadecimal and the other binary values are base64url. All come from the real result.
+4. **"4. Who can open it".** Text: "Each button really tries to open the encrypted file, with the same code as the owner's page." One result is shown at a time:
+   - "Open with a different key" makes a new key pair and tries it: "A new key was made and tried. Refused: " and the `CryptoError` message.
+   - "Open with one byte changed" changes one byte in a copy of the encrypted contents and tries the owner's key: "One byte of the encrypted contents was changed. Refused: " and the message.
+   - "Open with the owner's key" shows "Opened: " with the cleaned name, "Every byte matches the original.", and the decrypted contents.
+
+- A result is shown only if it really happened. "Refused" needs a `CryptoError` with the code `file-open`, and "Every byte matches" needs a comparison of every byte. Anything else is an unexpected error, and the interactive part shows the general message with a "Reload" button.
+- A new link clears steps 2 to 4, and another sample clears steps 3 and 4, so nothing old is ever shown next to something new. A second press while a step is running does nothing.
+- The focus stays on the button, because the view doesn't change. A polite live region says what happened: "The sample link is ready.", "The file is encrypted." or the result of step 4.
+- A browser without Web Crypto gets "This browser cannot encrypt files" and "Open this page in a current version of Chrome, Edge, Firefox or Safari." in place of the interactive part. The fixed text stays.
+- The drawing is an ordered list of boxes, one below the other, so it also fits a phone and a screen reader reads it in order. The words say who can read the files, not only the colour. The arrows are decoration.
+
 ## Tests
 
 They run the production build, never Vite's development server, on both Workers in the local simulator.
@@ -121,6 +154,7 @@ They run the production build, never Vite's development server, on both Workers 
 - **Secrets:** every request either page makes is recorded. None has the recovery code, private key, file name or contents. The token goes only to the client Worker, only in `Authorization`. Storage, cookies and the console stay empty.
 - **Phone:** the flow at 320 and 390 pixels wide, with touch and no sideways scrolling.
 - **Keyboard:** the flow with keys only.
-- **Accessibility:** `axe-core` finds nothing in any main view, including the privacy notice.
+- **Accessibility:** `axe-core` finds nothing in any main view, including the privacy notice and the demo page before, during and after its steps.
 - **Failures:** expired sign-in by 401 and by redirect, wrong code, damaged link, unusable link, changed file, lost connection, full request, daily limit and a hostile file name.
+- **Demo page:** every step with every sample, in Chrome and Firefox. After the page has opened, neither the browser nor the server sees another request. From the page, `fetch`, `XMLHttpRequest`, `sendBeacon`, `EventSource` and `WebSocket` to its own address are all blocked by the policy, and a control on `/privacy` proves that the same `fetch` gets through there. The shown values are checked outside the page: the link can be read, both hashes are right, and no stored value holds the name or the contents.
 - The client build contains no owner route, and the pages follow the code rules above.
