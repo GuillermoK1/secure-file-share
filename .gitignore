@@ -1,0 +1,15 @@
+# Throwaway step 1 code and large sample files
+spike/
+samples/
+
+node_modules/
+dist/
+coverage/
+.wrangler/
+
+# Secrets
+.dev.vars*
+.env*
+.keys/
+*.pem
+*.key
