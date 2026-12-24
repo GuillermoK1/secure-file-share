@@ -6,3 +6,6 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/demo
+  Content-Security-Policy: connect-src 'none'

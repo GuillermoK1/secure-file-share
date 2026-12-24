@@ -225,3 +225,50 @@ dialog::backdrop {
     scroll-behavior: auto !important;
   }
 }
+
+pre {
+  margin-top: 0;
+  white-space: pre-wrap;
+}
+
+.step {
+  margin-top: 1rem;
+  border-top: 1px solid #d5d9de;
+  padding-top: 1rem;
+}
+
+.drawing {
+  padding-left: 1.5rem;
+}
+
+.box {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 0.75rem;
+}
+
+/* The two places where files can be read. The words say it too. */
+.box.reads {
+  border-left: 6px solid var(--accent);
+}
+
+.box.reads p:last-child {
+  font-weight: 700;
+}
+
+.arrow {
+  text-align: center;
+  color: var(--muted);
+}
+
+/* A shape, not a character, so that it isn't read out. */
+.arrow::after {
+  content: '';
+  display: block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin: 0 auto;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}

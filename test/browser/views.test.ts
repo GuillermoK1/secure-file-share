@@ -77,6 +77,30 @@ describe.each([320, 390, 1280])('at %i pixels wide', (width) => {
     await notice.page.close();
   });
 
+  it('shows the demo before, during and after its steps', async () => {
+    const demo = await open(`${site.client.origin}/demo`);
+    const { page } = demo;
+    await ui.role(page, 'button', 'Create a sample link');
+    await check(page, 'demo');
+    await ui.click(page, 'Create a sample link', how);
+    await ui.see(page, 'Sample link');
+    await check(page, 'demo link');
+    await ui.click(page, 'Encrypt this file', how);
+    await ui.see(page, 'Who can open it');
+    await check(page, 'demo encrypted');
+    for (const [button, result] of [
+      ['Open with a different key', 'A new key was made and tried. Refused:'],
+      ['Open with one byte changed', 'One byte of the encrypted contents was changed. Refused:'],
+      ["Open with the owner's key", 'Every byte matches the original.'],
+    ] as const) {
+      await ui.click(page, button, how);
+      await ui.see(page, result);
+      await check(page, button);
+    }
+    expect([demo.violations, demo.errors, demo.console]).toEqual([[], [], []]);
+    await page.close();
+  });
+
   it('works through the whole flow', async () => {
     const owner = await open(site.owner.origin);
     const { page } = owner;

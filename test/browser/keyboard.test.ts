@@ -129,4 +129,27 @@ describe('with a keyboard only', () => {
     // Backwards works too.
     await tabTo(page, 'Create link', true);
   }, 90_000);
+
+  it('runs the whole demo, and the focus stays on the pressed button', async () => {
+    const { page } = await ui.openPage(session, `${site.client.origin}/demo`);
+    await ui.role(page, 'button', 'Create a sample link');
+    expect((await focused(page)).tag).toBe('BODY');
+    const announced = () => page.$eval('[aria-live="polite"]', (e) => e.textContent);
+    async function pressed(name: string, said: string, key: 'Enter' | 'Space' = 'Enter', back = false) {
+      await press(page, name, key, back);
+      expect(await ui.eventually(announced, (text) => !!text?.startsWith(said))).toContain(said);
+      expect(await focused(page)).toEqual({ name, tag: 'BUTTON', visible: true });
+    }
+
+    await pressed('Create a sample link', 'The sample link is ready.');
+    await tabTo(page, 'Sample file');
+    await page.keyboard.press('ArrowDown');
+    expect(await ui.shownText(page, 'Contents of the sample file')).toContain('Sample Water Company');
+    await pressed('Encrypt this file', 'The file is encrypted.', 'Space');
+    await pressed('Open with a different key', 'A new key was made and tried. Refused:');
+    await pressed('Open with one byte changed', 'One byte of the encrypted contents was changed. Refused:', 'Space');
+    await pressed("Open with the owner's key", 'Opened: sample-proof-of-address.txt Every byte matches the original.');
+    await pressed('Create a sample link', 'The sample link is ready.', 'Enter', true);
+    await page.close();
+  });
 });

@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { SAMPLES } from '../../src/pages/client/demo/samples';
 import { fillSampleValues } from '../../scripts/sample-values.mjs';
 import { checkClientOrigin, checkPrivacyContact, checkRecipientName } from '../../scripts/build-values.mjs';
 import { path } from '../api/harness';
@@ -115,6 +116,70 @@ describe('the built pages', () => {
         expect(text).not.toContain('sourceMappingURL');
         if (name.endsWith('.html')) expect(text).not.toMatch(/<style|style=|\son\w+=|<script(?![^>]*\ssrc=)/);
       }
+    }
+  });
+});
+
+describe('the demo', () => {
+  const source = [
+    ...files('src/pages/client/demo'),
+    ...['demo.ts', 'demo.html'].map((name) => ({ name, text: readFileSync(path(`src/pages/client/${name}`), 'utf8') })),
+  ];
+
+  it('has no way to send anything, and nothing to click through or type into', () => {
+    const forbidden = [
+      /fetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/,
+      /(from|import)\s*\(?\s*'[^']*\/(http|api)'/,
+      /<(a|form|input)\b/,
+      /RECIPIENT_NAME|PRIVACY_CONTACT|CLIENT_ORIGIN/,
+    ];
+    expect(source.length).toBeGreaterThanOrEqual(7);
+    const found = source.flatMap(({ name, text }) =>
+      forbidden.filter((rule) => rule.test(text)).map((rule) => `${name}: ${rule}`),
+    );
+    expect(found).toEqual([]);
+  });
+
+  it('has three small ASCII samples that say they are made up', () => {
+    expect(SAMPLES.map((sample) => sample.name)).toEqual([
+      'sample-payslip.txt',
+      'sample-proof-of-address.txt',
+      'sample-invoice.csv',
+    ]);
+    for (const { name, text } of SAMPLES) {
+      expect([name, /^[\n\x20-\x7e]+$/.test(text), Buffer.byteLength(text) < 300]).toEqual([name, true, true]);
+      expect(text.split('\n')[0]).toBe('SAMPLE - MADE-UP DATA');
+    }
+  });
+
+  it('uses the real encryption functions, with no copy of them', () => {
+    const all = source.map(({ text }) => text).join('\n');
+    for (const name of [
+      'createOwnerKey',
+      'unlockOwnerKey',
+      'createLinkToken',
+      'hashLinkToken',
+      'buildClientLink',
+      'encryptFile',
+      'openFile',
+      'encodeBase64url',
+    ]) {
+      expect(all).toMatch(new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from '../../../shared/crypto/`));
+    }
+    expect(all).not.toMatch(/subtle\.|@hpke\/core'/);
+  });
+
+  it('is linked from no other page', () => {
+    const others = files('src/pages').filter(
+      ({ name }) => /\.(vue|ts|html)$/.test(name) && !source.some((file) => file.name === name),
+    );
+    expect(others.filter(({ text }) => /['"`]\/demo\b/.test(text)).map(({ name }) => name)).toEqual([]);
+  });
+
+  it('is not in the owner build', () => {
+    const holds = (site: string, what: string) => files(`dist/pages/${site}`).some(({ text }) => text.includes(what));
+    for (const what of ['Secure file requests: demo', 'Create a sample link', 'SAMPLE - MADE-UP DATA']) {
+      expect([what, holds('client', what), holds('owner', what)]).toEqual([what, true, false]);
     }
   });
 });

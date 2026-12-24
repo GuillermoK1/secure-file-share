@@ -68,6 +68,11 @@ async function startProxy(site: 'owner' | 'client', target: string, host: string
       forward.end(body);
     });
   });
+  // A WebSocket would arrive as an upgrade: recorded too, then closed.
+  server.on('upgrade', (incoming, socket) => {
+    log.push({ site, method: incoming.method!, url: incoming.url!, headers: [], body: Buffer.alloc(0) });
+    socket.destroy();
+  });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, host, resolve);

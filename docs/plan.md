@@ -188,7 +188,7 @@ default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-sr
 ```
 
 - [x] Put the policy in the `_headers` file. Cloudflare [doesn’t apply that file](https://developers.cloudflare.com/workers/static-assets/headers/index.md) to responses from Worker code, so the API must set its own security headers.
-- [ ] Give the demo page a second policy, `connect-src 'none'`. Browsers enforce both, so the demo can’t send files with background requests.
+- [x] Give the demo page a second policy, `connect-src 'none'`. Browsers enforce both, so the demo can’t send files with background requests.
 - [x] Set Vite’s [`build.assetsInlineLimit`](https://vite.dev/config/build-options.html) to `0`. By default, Vite turns files under 4 KB into `data:` addresses, which this policy blocks.
 - [x] Use Vue single-file components only. Their templates are [compiled during the build](https://vuejs.org/guide/scaling-up/tooling.html), so the page doesn’t need `unsafe-eval`.
 - [x] Style with classes, not `style=""` attributes in templates, because the browser may block them.

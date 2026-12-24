@@ -8,7 +8,7 @@ import { checkClientOrigin, checkPrivacyContact, checkRecipientName } from './bu
 const PAGES = {
   owner: { entries: ['index.html'], values: { CLIENT_ORIGIN: checkClientOrigin } },
   client: {
-    entries: ['u.html', 'privacy.html'],
+    entries: ['u.html', 'privacy.html', 'demo.html'],
     values: { RECIPIENT_NAME: checkRecipientName, PRIVACY_CONTACT: checkPrivacyContact },
   },
 };

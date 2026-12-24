@@ -13,7 +13,7 @@ The fixed text of `/demo`. A test compares the page with the part below the line
 
 An accountant or lawyer sends a client a link. The client uploads documents, and only the person who asked can open them.
 
-This page runs the tool's own encryption code in your browser, on made-up sample files. Nothing is uploaded: the page's security policy blocks every background request. To check, open the network tab in your browser's developer tools before you start.
+This page runs the tool's own encryption code in your browser, on made-up sample files. Nothing is uploaded, and the page's security policy blocks the usual ways to send data in the background. To check, open the network tab in your browser's developer tools before you start.
 
 {try it}
 
@@ -21,7 +21,7 @@ This page runs the tool's own encryption code in your browser, on made-up sample
 
 The client's browser locks each file with the owner's public key. Only the owner's private key can unlock it, and that key is never in the link. Someone who intercepts the link can't read what the client sent.
 
-The server can't open the files either. It stores the owner's private key only in locked form, and the recovery code that unlocks it never leaves the owner's browser.
+The server can't open the files either. It stores the owner's private key only in locked form, and the recovery code that unlocks it is never sent to the server.
 
 The encryption is HPKE, a published standard (RFC 9180), with P-256 keys and AES-256-GCM. A changed byte, a swapped file or a wrong key gives an error, never a damaged file.
 
