@@ -203,7 +203,7 @@ On your own domain, Cloudflare can also add scripts to your pages. “Moving to 
 
 ### Tests that must exist
 
-- [ ] A changed byte, a swapped file or the wrong key makes decryption fail with a clear error.
+- [x] A changed byte, a swapped file or the wrong key makes decryption fail with a clear error.
 - [ ] A client link can’t list, download or delete anything.
 - [ ] The client Worker answers 404 on every owner route, even with a valid sign-in.
 - [ ] Twenty uploads at once never exceed the 10-file limit.

@@ -4,7 +4,8 @@ Full plan: `docs/plan.md`. Follow its "Rules for the coding agent" section exact
 
 ## Status
 - **Step 1 is closed** (2026-12-24). Its throwaway code stays in `spike/`, which Git ignores; the product code goes elsewhere.
-- **Step 2 was approved** (2026-12-24) and is in progress. Its exact format is in `docs/encryption-format.md`. Stop and report before step 3.
+- **Step 2 is done** (2026-12-24): `src/shared/crypto/`, exact format in `docs/encryption-format.md`. Checked in Node, Chrome, Edge and Firefox; Safari is untested. Start step 3 only when the user asks.
+- For step 3: the client page needs the request id and the file id before it encrypts, because both are authenticated data. `GET /api/u/request` must return the request id, and the server gets only `hashLinkToken(token)`.
 - Done (2026-12-24): EU R2 bucket and EU D1 database, both named `secure-file-share`. 25 MB through a Worker: at most 1 ms CPU. CSP page passes on `workers.dev` in Chrome and Edge.
 - Decided (2026-12-24): two Workers on `workers.dev`, one for the owner (all behind Access) and one public for clients. Own domain comes later.
 - Done: Access protects the whole owner test Worker, and the owner's real sign-in was accepted (1 ms CPU).
@@ -23,6 +24,7 @@ Full plan: `docs/plan.md`. Follow its "Rules for the coding agent" section exact
 ## Code layout
 - Encryption: `src/shared/crypto/`, tests in `test/crypto/`. No barrel file, so the client Worker can import the token code without `@hpke/core`.
 - Check everything with `npm run check` (type check and tests).
+- Run the tests through npm, not `npx vitest`: `scripts/vitest.mjs` works around a failure when the folder is opened as `c:\` instead of `C:\`.
 
 ## Environment
 - Windows 11. Use the project-local Wrangler 4 (`npx wrangler`); the global one is outdated.

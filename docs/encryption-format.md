@@ -58,6 +58,6 @@ Every failure is a `CryptoError` with a fixed `code` and a fixed message. Neithe
 | `recovery-code-format` | The typed code can't be a valid code |
 | `owner-key-unlock` | Wrong recovery code, or the locked key was changed. AES-GCM can't tell which |
 | `link-invalid` | The link is incomplete or damaged |
-| `file-open` | Wrong key, wrong request or file, or changed data. AES-GCM can't tell which |
+| `file-open` | Wrong key, wrong request or file, or changed data. AES-GCM can't tell which. Also a name and type that open but are malformed |
 | `version-unsupported` | Made by a newer format version |
 | `input-invalid` | A caller passed a bad id, origin, or malformed stored data |
