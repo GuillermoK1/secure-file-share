@@ -5,7 +5,9 @@ Full plan: `docs/plan.md`. Follow its "Rules for the coding agent" section exact
 ## Status
 - **Step 1 is closed** (2026-12-24). Its throwaway code stays in `spike/`, which Git ignores; the product code goes elsewhere.
 - **Step 2 is done** (2026-12-24): `src/shared/crypto/`, exact format in `docs/encryption-format.md`. Checked in Node, Chrome, Edge and Firefox; Safari is untested.
-- **Step 3 is done** (2026-12-24): both Workers, the database and all routes, exact rules in `docs/api.md`. Local only: nothing is deployed, the migration isn't applied to the real database, and no Worker secret is set. Start step 4 only when the user asks.
+- **Step 3 is done** (2026-12-24): both Workers, the database and all routes, exact rules in `docs/api.md`. Local only: nothing is deployed, the migration isn't applied to the real database, and no Worker secret is set.
+- **Step 4 is in progress** (approved 2026-12-24): the owner and client pages, exact rules in `docs/pages.md`. Local only.
+- For step 5: add the privacy notice and its link on the client page.
 - For step 5: the hourly job removes expired requests (reuse `deleteRequest`), abandoned uploads, R2 objects without a row, and events older than 90 days.
 - Before launch, check on real Cloudflare: CPU time, 20 uploads at once, a real sign-in, and an upload without `Content-Length`.
 - Done (2026-12-24): EU R2 bucket and EU D1 database, both named `secure-file-share`. 25 MB through a Worker: at most 1 ms CPU. CSP page passes on `workers.dev` in Chrome and Edge.
@@ -19,13 +21,14 @@ Full plan: `docs/plan.md`. Follow its "Rules for the coding agent" section exact
 - Vue 3 SFCs + TypeScript + Vite, no SSR. Worker in plain TypeScript.
 - All encryption through `@hpke/core` (exact pinned version) and Web Crypto. Never a custom scheme.
 - Never send a private key, recovery code, file name or plaintext to the server.
-- Never use `unsafe-inline`, `unsafe-eval` or an extra domain in the CSP. Never weaken a security check to fit a limit.
+- Never use `unsafe-inline`, `unsafe-eval` or an extra domain in the CSP. Never weaken a security check to fit a limit. No `v-html`, `style` attribute, browser storage or `console` call in the pages.
 - Made-up sample data only.
 - Never commit secrets or test private keys, and never print them.
 
 ## Code layout
 - Encryption: `src/shared/crypto/`, tests in `test/crypto/`. No barrel file, so the client Worker can import the token code without `@hpke/core`.
 - Workers: `src/owner-worker/` and `src/client-worker/`, shared limits and input checks in `src/shared/`, database in `migrations/`, tests in `test/api/`. Workers must not import `src/shared/crypto/file.ts`.
+- Pages: `src/pages/`, tests in `test/browser/` (installed Chrome and Firefox, no browser download). Pages must not import Zod or Worker code.
 - Check everything with `npm run check` (type check, dry-run build and tests).
 - Run the tests through npm, not `npx vitest`: `scripts/vitest.mjs` works around a failure when the folder is opened as `c:\` instead of `C:\`.
 
