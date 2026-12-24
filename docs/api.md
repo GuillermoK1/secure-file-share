@@ -1,0 +1,106 @@
+# Data and API, first version
+
+This is the exact form of what step 3 of `plan.md` describes. If the two disagree, the plan wins. The hourly job that deletes expired requests and abandoned uploads belongs to step 5.
+
+Times are integers, in milliseconds since 1970. Ids are lowercase UUIDs. "base64url" means the strict form from `encryption-format.md`.
+
+## Limits
+
+One file, `src/shared/limits.ts`, holds every number.
+
+| Limit | Value |
+| --- | --- |
+| Link lifetime | 1 to 14 days, 7 by default |
+| Files per request | 10, counting reserved, uploading and received ones |
+| File size | 26,214,400 bytes before encryption, 16 more after |
+| Deletion date | 7 days after the link expires or is closed. Closing never moves it later |
+| Total storage | 5,000,000,000 encrypted bytes, counting reserved space |
+| Uploads a day | 500 reservations per UTC day. A failed or deleted one still counts |
+| JSON body | 8 KB, with a required `Content-Length` |
+| Sealed name and type | 17 to 2,048 bytes |
+
+## Tables
+
+- `owner_key`: one row at most, with `version` and the locked key's fields.
+- `requests`: `id`, `reference`, `document_types` (JSON), `token_hash` (unique), `created_at`, `expires_at`, `delete_at`, `status`, `file_count`, `total_bytes`.
+  - Status is `open`, `closed` or `deleting`. "Expired" is worked out from `expires_at` and never stored.
+- `files`: `id`, `request_id`, `status`, `size` (encrypted), `sha256`, `enc`, `sealed_info`, `reserved_at`, `received_at`.
+  - Status is `reserved`, `uploading` or `received`. A failed file's row is deleted.
+- `events`: `at`, `request_id`, `file_id`, `type`, `actor` (`owner`, `client` or `system`). It has no foreign keys, because it outlives the request.
+  - Types: `key-saved`, `request-created`, `request-closed`, `request-deleted`, `request-delete-failed`, `file-received`, `file-failed`, `file-downloaded`.
+  - Never a name, email address, IP address, token or token hash.
+- `usage`: exactly one row, with `total_bytes`, `day` and `uploads_today`.
+
+**Counters change only in database triggers on `files`.** Adding a row adds to the counters in `requests` and `usage`. Deleting a row gives the count and the bytes back, but not the daily upload. This way each change is counted exactly once, whichever code path made it.
+
+**Rules for the SQL**
+
+- A check and the change that depends on it are one statement, or one D1 `batch`, which is a transaction. Never read first and write later.
+- Decide whether something changed from `RETURNING`, never from `meta.changes`, which can include rows changed by triggers.
+- An event is written in the same batch as its change, under the same condition.
+- Every value is a bound parameter.
+
+A link is **usable** when the token hash matches, the status is `open` and `expires_at` is in the future. Every client route uses this one definition.
+
+## Every answer
+
+- Errors are `{"error": code, "message": text}`. They never repeat the input or show an internal error.
+- Headers: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `Cross-Origin-Resource-Policy: same-origin`. Never a CORS header.
+- An unknown path or method answers 404 `not-found`.
+- Any unexpected failure, including a D1 or R2 daily limit, answers 503 `unavailable`. Only a fixed label and the error's name are logged.
+
+## Owner Worker
+
+Checks run in this order, before any routing:
+
+1. The Access token (`Cf-Access-Jwt-Assertion`): signature, issuer, audience, expiry and email address. Any problem, including missing settings, answers 401 `sign-in-required`.
+2. `X-Requested-With: XMLHttpRequest` on every request, and the Worker's exact `Origin` on everything except `GET`. Otherwise 403 `request-blocked`.
+
+`TEAM_DOMAIN`, `ACCESS_AUD` and `OWNER_EMAIL` are Worker secrets, so none of them is in the repository.
+
+| Route | Behaviour |
+| --- | --- |
+| `GET /api/owner/key` | `{"lockedKey": {…}}`, or `null` as its value before setup |
+| `POST /api/owner/key` | Saves the locked key once: 201. Later calls answer 409 `key-exists` and change nothing |
+| `GET /api/owner/requests` | All requests, each with its received files (id, size, `enc`, `sealedInfo`, `receivedAt`), and the newest 1,000 events. Never the token hash |
+| `POST /api/owner/requests` | Takes `reference`, `documentTypes`, `lifetimeDays` and `tokenHash`. The server makes the id. 201 with `id`, `expiresAt` and `deleteAt`. A repeated token hash answers 409 `token-used` |
+| `POST /api/owner/requests/:id/close` | Stops uploads: 200 with `deleteAt`. Closing again changes nothing and also answers 200. 404 `not-found` for an unknown or `deleting` request |
+| `DELETE /api/owner/requests/:id` | See below. 204, or 404 `not-found` |
+| `GET /api/owner/files/:id` | The encrypted file as an `application/octet-stream` attachment, for received files only. The download is logged first, and if that fails nothing is sent |
+
+- `reference`: 1 to 40 characters, starting with a letter or digit, then letters, digits, spaces and `. _ / -`. ASCII only.
+- `documentTypes`: 1 or more different values from a fixed list in `src/shared/`.
+
+**Deleting a request** is one function that step 5 will reuse, with the actor as a parameter:
+
+1. Set the status to `deleting`, which makes the link unusable and stops uploads from being confirmed.
+2. Delete every R2 object under `<request id>/`, listed from R2 itself.
+3. In one batch, delete the file rows and the request, and log `request-deleted`.
+
+If step 2 fails, log `request-delete-failed` and answer 503. The request stays `deleting`, and deleting it again finishes the job.
+
+## Client Worker
+
+The token comes from `Authorization: Bearer <token>`. A missing, malformed, unknown, expired or closed one gets exactly the same answer: 404 `link-unavailable`, with the same body and headers.
+
+This Worker contains no owner route, and no code that lists or reads files or their names.
+
+| Route | Behaviour |
+| --- | --- |
+| `GET /api/u/request` | `requestId`, `reference`, `documentTypes`, `expiresAt`, `deleteAt`, `filesLeft`, `maxFileBytes` |
+| `POST /api/u/files` | Reserves a place: 201 |
+| `PUT /api/u/files/:id` | Sends the encrypted file: 200 |
+
+**Reserve.** The page makes the file id, because the encryption needs it first. It sends `id`, `size`, `sha256`, `enc` and `sealedInfo`. One `INSERT … SELECT` checks that the link is usable and all three limits, and the triggers add to the counters. If nothing was inserted, a second read only picks the message: 404 `link-unavailable`, 409 `file-limit`, 507 `storage-full` or 429 `daily-limit`. An id that already exists anywhere answers 409 `id-used` and changes nothing.
+
+**Send.**
+
+1. Require a `Content-Length`, or answer 411 `length-required`.
+2. In one statement, move the file from `reserved` to `uploading`, if the link is usable, the file belongs to this request and the length equals the reserved size. This uses up the only attempt.
+   - A different length answers 400 `size-mismatch` and doesn't use the attempt.
+   - A file that is unknown, belongs to another request or was already tried answers 409 `reservation-unavailable`, the same in all three cases.
+3. Stream the body to R2 as `<request id>/<file id>`, with the reserved SHA-256 for R2 to check. Never hold the file in memory.
+4. Mark the file as received only if it is still `uploading` and the link is still usable, and log `file-received`.
+5. If step 3 fails, delete the object and the row, log `file-failed`, and answer 422 `upload-failed`. If step 4 finds the link unusable, do the same but answer 404 `link-unavailable`.
+
+A Worker that dies halfway leaves an `uploading` row and maybe an object. The job in step 5 removes both.
