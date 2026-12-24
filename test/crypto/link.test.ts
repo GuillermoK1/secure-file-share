@@ -4,7 +4,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { buildClientLink, createLinkToken, hashLinkToken, parseClientLink } from '../../src/shared/crypto/link';
+import { buildClientLink, parseClientLink } from '../../src/shared/crypto/link';
+import { createLinkToken, hashLinkToken } from '../../src/shared/crypto/link-token';
 import { expectCode } from './helpers';
 
 const origin = 'https://files.example.com';
@@ -102,7 +103,7 @@ describe('link', () => {
     await expectCode(() => buildClientLink(origin, token, null as never), 'input-invalid');
   });
 
-  it('never imports @hpke/core, directly or indirectly', () => {
+  it.each(['link', 'link-token'])('%s never imports @hpke/core, directly or indirectly', (module) => {
     const seen = new Set<string>();
     const packages: string[] = [];
     const visit = (file: string) => {
@@ -113,7 +114,7 @@ describe('link', () => {
         else packages.push(fileName);
       }
     };
-    visit(fileURLToPath(new URL('../../src/shared/crypto/link.ts', import.meta.url)));
+    visit(fileURLToPath(new URL(`../../src/shared/crypto/${module}.ts`, import.meta.url)));
     expect(seen.size).toBeGreaterThan(1);
     expect(packages).toEqual([]);
   });

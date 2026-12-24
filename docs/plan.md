@@ -164,13 +164,13 @@ The main risks are someone else reaching the owner’s side, and changed page co
 
 ### Access
 
-- [ ] Check the Access token (`Cf-Access-Jwt-Assertion`) in the owner Worker on every API route: signature, issuer, audience, expiry and your email address. Cloudflare’s simpler `ctx.access` [isn’t available with static files](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
+- [x] Check the Access token (`Cf-Access-Jwt-Assertion`) in the owner Worker on every API route: signature, issuer, audience, expiry and your email address. Cloudflare’s simpler `ctx.access` [isn’t available with static files](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
 - [ ] Protect the owner Worker with Access for all traffic, not only previews. Turn off preview addresses on both Workers.
-- [ ] On owner routes that change something, require the owner Worker’s exact `Origin` and the header `X-Requested-With: XMLHttpRequest`. This blocks requests triggered by other sites, and by your other Workers: browsers treat all addresses under `<account>.workers.dev` as one site.
-- [ ] Send no CORS headers from either Worker, so pages on other addresses can’t read the answers.
+- [x] On owner routes that change something, require the owner Worker’s exact `Origin` and the header `X-Requested-With: XMLHttpRequest`. This blocks requests triggered by other sites, and by your other Workers: browsers treat all addresses under `<account>.workers.dev` as one site.
+- [x] Send no CORS headers from either Worker, so pages on other addresses can’t read the answers.
 - [ ] Handle an expired sign-in. Turn on the `401` response for background requests in Access, and send `X-Requested-With` on [every owner request](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/). On a `401`, ask the owner to reload the page, sign in and enter the recovery code again.
-- [ ] Give the same answer for a wrong, expired or closed link, so nobody learns which ones existed.
-- [ ] Check that a file belongs to the request behind the token on every client call.
+- [x] Give the same answer for a wrong, expired or closed link, so nobody learns which ones existed.
+- [x] Check that a file belongs to the request behind the token on every client call.
 
 ### Pages
 
@@ -197,16 +197,16 @@ On your own domain, Cloudflare can also add scripts to your pages. “Moving to 
 
 ### Limits and cost
 
-- [ ] Enforce 10 files and 25 MB per file, 5 GB in total and 500 uploads a day in D1, not only in the page.
+- [x] Enforce 10 files and 25 MB per file, 5 GB in total and 500 uploads a day in D1, not only in the page.
 - [ ] Set a [budget alert](https://developers.cloudflare.com/billing/understand/usage-based-billing/) at the lowest amount Cloudflare accepts. It only warns you, so the app’s own limits do the real work.
 - [ ] When a daily limit is reached, refuse the request with a clear message. Never skip a check.
 
 ### Tests that must exist
 
 - [x] A changed byte, a swapped file or the wrong key makes decryption fail with a clear error.
-- [ ] A client link can’t list, download or delete anything.
-- [ ] The client Worker answers 404 on every owner route, even with a valid sign-in.
-- [ ] Twenty uploads at once never exceed the 10-file limit.
+- [x] A client link can’t list, download or delete anything.
+- [x] The client Worker answers 404 on every owner route, even with a valid sign-in.
+- [x] Twenty uploads at once never exceed the 10-file limit.
 - [ ] A real browser opens every page of the production build, uploads, downloads and decrypts a file, and reports no CSP violations. Don’t test this on Vite’s development server, because it loads scripts and styles differently.
 - [ ] The same test runs once on both live `workers.dev` addresses.
 - [ ] An expired sign-in shows the reload message instead of failing silently.

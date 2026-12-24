@@ -5,7 +5,9 @@ Full plan: `docs/plan.md`. Follow its "Rules for the coding agent" section exact
 ## Status
 - **Step 1 is closed** (2026-12-24). Its throwaway code stays in `spike/`, which Git ignores; the product code goes elsewhere.
 - **Step 2 is done** (2026-12-24): `src/shared/crypto/`, exact format in `docs/encryption-format.md`. Checked in Node, Chrome, Edge and Firefox; Safari is untested.
-- **Step 3 was approved** (2026-12-24) and is in progress: exact rules in `docs/api.md`, local only, nothing deployed. The hourly deletion job is step 5. Stop and report before step 4.
+- **Step 3 is done** (2026-12-24): both Workers, the database and all routes, exact rules in `docs/api.md`. Local only: nothing is deployed, the migration isn't applied to the real database, and no Worker secret is set. Start step 4 only when the user asks.
+- For step 5: the hourly job removes expired requests (reuse `deleteRequest`), abandoned uploads, R2 objects without a row, and events older than 90 days.
+- Before launch, check on real Cloudflare: CPU time, 20 uploads at once, a real sign-in, and an upload without `Content-Length`.
 - Done (2026-12-24): EU R2 bucket and EU D1 database, both named `secure-file-share`. 25 MB through a Worker: at most 1 ms CPU. CSP page passes on `workers.dev` in Chrome and Edge.
 - Decided (2026-12-24): two Workers on `workers.dev`, one for the owner (all behind Access) and one public for clients. Own domain comes later.
 - Done: Access protects the whole owner test Worker, and the owner's real sign-in was accepted (1 ms CPU).
@@ -24,7 +26,7 @@ Full plan: `docs/plan.md`. Follow its "Rules for the coding agent" section exact
 ## Code layout
 - Encryption: `src/shared/crypto/`, tests in `test/crypto/`. No barrel file, so the client Worker can import the token code without `@hpke/core`.
 - Workers: `src/owner-worker/` and `src/client-worker/`, shared limits and input checks in `src/shared/`, database in `migrations/`, tests in `test/api/`. Workers must not import `src/shared/crypto/file.ts`.
-- Check everything with `npm run check` (type check and tests).
+- Check everything with `npm run check` (type check, dry-run build and tests).
 - Run the tests through npm, not `npx vitest`: `scripts/vitest.mjs` works around a failure when the folder is opened as `c:\` instead of `C:\`.
 
 ## Environment

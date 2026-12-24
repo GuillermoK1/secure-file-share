@@ -1,0 +1,22 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "file-requests-owner",
+  "main": "index.ts",
+  "account_id": "f4df6b9c9d711fa4c359ce4d90bdb0ad",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "send_metrics": false,
+  // Set with "wrangler secret put". Without them every request is refused.
+  "secrets": { "required": ["TEAM_DOMAIN", "ACCESS_AUD", "OWNER_EMAIL"] },
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "secure-file-share", "jurisdiction": "eu" }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "secure-file-share",
+      "database_id": "796a6a5a-9c7e-479a-9e63-4caa643e5878",
+      "migrations_dir": "../../migrations"
+    }
+  ]
+}

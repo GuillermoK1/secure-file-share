@@ -46,7 +46,8 @@ A link is **usable** when the token hash matches, the status is `open` and `expi
 
 - Errors are `{"error": code, "message": text}`. They never repeat the input or show an internal error.
 - Headers: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `Cross-Origin-Resource-Policy: same-origin`. Never a CORS header.
-- An unknown path or method answers 404 `not-found`.
+- An unknown path or method, or a malformed id in the path, answers 404 `not-found`.
+- Bad JSON input answers 400 `invalid-input`, 411 `length-required`, 413 `body-too-large` or 415 `unsupported-type`.
 - Any unexpected failure, including a D1 or R2 daily limit, answers 503 `unavailable`. Only a fixed label and the error's name are logged.
 
 ## Owner Worker
@@ -61,15 +62,15 @@ Checks run in this order, before any routing:
 | Route | Behaviour |
 | --- | --- |
 | `GET /api/owner/key` | `{"lockedKey": {…}}`, or `null` as its value before setup |
-| `POST /api/owner/key` | Saves the locked key once: 201. Later calls answer 409 `key-exists` and change nothing |
+| `POST /api/owner/key` | Takes `lockedKey` and saves it once: 201. Later calls answer 409 `key-exists` and change nothing |
 | `GET /api/owner/requests` | All requests, each with its received files (id, size, `enc`, `sealedInfo`, `receivedAt`), and the newest 1,000 events. Never the token hash |
 | `POST /api/owner/requests` | Takes `reference`, `documentTypes`, `lifetimeDays` and `tokenHash`. The server makes the id. 201 with `id`, `expiresAt` and `deleteAt`. A repeated token hash answers 409 `token-used` |
 | `POST /api/owner/requests/:id/close` | Stops uploads: 200 with `deleteAt`. Closing again changes nothing and also answers 200. 404 `not-found` for an unknown or `deleting` request |
 | `DELETE /api/owner/requests/:id` | See below. 204, or 404 `not-found` |
-| `GET /api/owner/files/:id` | The encrypted file as an `application/octet-stream` attachment, for received files only. The download is logged first, and if that fails nothing is sent |
+| `GET /api/owner/files/:id` | The encrypted file as an `application/octet-stream` attachment, for received files only. The download is logged first, and if that fails nothing is sent. 404 if the request is being deleted |
 
 - `reference`: 1 to 40 characters, starting with a letter or digit, then letters, digits, spaces and `. _ / -`. ASCII only.
-- `documentTypes`: 1 or more different values from a fixed list in `src/shared/`.
+- `documentTypes`: 1 or more different values from the fixed list in `src/shared/schemas.ts`.
 
 **Deleting a request** is one function that step 5 will reuse, with the actor as a parameter:
 
@@ -88,10 +89,10 @@ This Worker contains no owner route, and no code that lists or reads files or th
 | Route | Behaviour |
 | --- | --- |
 | `GET /api/u/request` | `requestId`, `reference`, `documentTypes`, `expiresAt`, `deleteAt`, `filesLeft`, `maxFileBytes` |
-| `POST /api/u/files` | Reserves a place: 201 |
-| `PUT /api/u/files/:id` | Sends the encrypted file: 200 |
+| `POST /api/u/files` | Reserves a place: 201 with `id` |
+| `PUT /api/u/files/:id` | Sends the encrypted file: 200 with `id` and `receivedAt` |
 
-**Reserve.** The page makes the file id, because the encryption needs it first. It sends `id`, `size`, `sha256`, `enc` and `sealedInfo`. One `INSERT … SELECT` checks that the link is usable and all three limits, and the triggers add to the counters. If nothing was inserted, a second read only picks the message: 404 `link-unavailable`, 409 `file-limit`, 507 `storage-full` or 429 `daily-limit`. An id that already exists anywhere answers 409 `id-used` and changes nothing.
+**Reserve.** The page makes the file id, because the encryption needs it first. It sends `id`, `size`, `sha256`, `enc` and `sealedInfo`. One `INSERT … SELECT` checks that the link is usable and all three limits, and the triggers add to the counters. If nothing was inserted, a second read only picks the message, in this order: 404 `link-unavailable`, 409 `id-used` (the id already exists anywhere), 409 `file-limit`, 507 `storage-full` or 429 `daily-limit`.
 
 **Send.**
 
@@ -103,4 +104,4 @@ This Worker contains no owner route, and no code that lists or reads files or th
 4. Mark the file as received only if it is still `uploading` and the link is still usable, and log `file-received`.
 5. If step 3 fails, delete the object and the row, log `file-failed`, and answer 422 `upload-failed`. If step 4 finds the link unusable, do the same but answer 404 `link-unavailable`.
 
-A Worker that dies halfway leaves an `uploading` row and maybe an object. The job in step 5 removes both.
+A Worker that dies halfway leaves an `uploading` row and maybe an object. The job in step 5 removes both. It must also remove R2 objects that have no row: they can appear if a client disconnects just as the owner deletes the request.

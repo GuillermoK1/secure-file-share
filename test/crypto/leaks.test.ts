@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { encryptFile, openFile } from '../../src/shared/crypto/file';
-import { buildClientLink, createLinkToken, hashLinkToken, parseClientLink } from '../../src/shared/crypto/link';
+import { buildClientLink, parseClientLink } from '../../src/shared/crypto/link';
+import { createLinkToken, hashLinkToken } from '../../src/shared/crypto/link-token';
 import { createOwnerKey, unlockOwnerKey } from '../../src/shared/crypto/owner-key';
 import { changeFirst, flip, rejection } from './helpers';
 

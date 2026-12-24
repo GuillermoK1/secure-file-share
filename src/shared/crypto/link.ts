@@ -1,15 +1,9 @@
-// The client Worker uses this module too, so it must never import @hpke/core.
-import { decodeBase64url, encodeBase64url, encodeHex } from './encoding';
+import { decodeBase64url, encodeBase64url } from './encoding';
 import { CryptoError } from './errors';
+import { decodeToken } from './link-token';
 
-const TOKEN_BYTES = 32;
 const POINT_BYTES = 65;
 const CURVE = { name: 'ECDH', namedCurve: 'P-256' } as const;
-
-function decodeToken(token: unknown): Uint8Array<ArrayBuffer> | null {
-  const bytes = typeof token === 'string' ? decodeBase64url(token) : null;
-  return bytes?.length === TOKEN_BYTES ? bytes : null;
-}
 
 function isClientOrigin(origin: string): boolean {
   let url: URL;
@@ -21,16 +15,6 @@ function isClientOrigin(origin: string): boolean {
   // url.origin drops paths, default ports and odd spellings, so anything but an exact origin differs.
   if (url.origin !== origin) return false;
   return url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === 'localhost');
-}
-
-export function createLinkToken(): string {
-  return encodeBase64url(crypto.getRandomValues(new Uint8Array(TOKEN_BYTES)));
-}
-
-export async function hashLinkToken(token: string): Promise<string> {
-  const bytes = decodeToken(token);
-  if (bytes === null) throw new CryptoError('link-invalid');
-  return encodeHex(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
 }
 
 export async function buildClientLink(origin: string, token: string, publicKey: CryptoKey): Promise<string> {
