@@ -2,6 +2,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { request as httpRequest, type ClientRequest, type IncomingHttpHeaders } from 'node:http';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { convertV4MiniflareOptions, Miniflare, Response as MiniflareResponse } from 'miniflare';
 import { expect } from 'vitest';
@@ -168,7 +169,22 @@ export async function realSealed(input: {
   };
 }
 
-export async function startApi() {
+/** The assets settings of a real Wrangler config, so that a wrong one fails a test. */
+function assetsOf(bundle: 'owner-worker' | 'client-worker') {
+  const folder = path(`src/${bundle}/`);
+  // The config files only have comments on lines of their own.
+  const text = readFileSync(`${folder}wrangler.jsonc`, 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  const { assets } = JSON.parse(text) as { assets: { directory: string; run_worker_first: string[] } };
+  return {
+    directory: resolve(folder, assets.directory),
+    run_worker_first: assets.run_worker_first,
+    routerConfig: { has_user_worker: true },
+    assetConfig: { html_handling: 'auto-trailing-slash', not_found_handling: 'none' },
+  };
+}
+
+/** With `pages`, the two Workers also serve their built pages. */
+export async function startApi({ pages = false } = {}) {
   const signingKey = await crypto.subtle.generateKey(RSA, true, ['sign', 'verify']);
   const jwk = { ...(await crypto.subtle.exportKey('jwk', signingKey.publicKey)), kid: 'k1' };
   const blocked: string[] = [];
@@ -197,8 +213,8 @@ export async function startApi() {
   const mf = new Miniflare(
     convertV4MiniflareOptions({
       workers: [
-        worker('owner', 'owner-worker'),
-        worker('client', 'client-worker'),
+        worker('owner', 'owner-worker', pages ? { assets: assetsOf('owner-worker') } : {}),
+        worker('client', 'client-worker', pages ? { assets: assetsOf('client-worker') } : {}),
         worker('no-domain', 'owner-worker', { bindings: without('TEAM_DOMAIN') }),
         worker('no-audience', 'owner-worker', { bindings: without('ACCESS_AUD') }),
         worker('no-email', 'owner-worker', { bindings: without('OWNER_EMAIL') }),

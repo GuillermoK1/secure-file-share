@@ -29,7 +29,8 @@ This is the exact form of what step 4 of `plan.md` describes. If the two disagre
 
 - Vue single-file components only. No `v-html`, no `style` attribute or `:style`, no inline script or handler, and nothing loaded from another address.
 - Nothing is written to `localStorage`, `sessionStorage`, IndexedDB, cookies, the address bar or the console. The pages have no `console` call, and Vue's error handler shows a general message only.
-- Every request uses `cache: 'no-store'` and `credentials: 'same-origin'`, and never follows a redirect.
+- The recovery code and the client link are shown as plain text, never inside a form field. Firefox writes the contents of text fields to its crash-recovery file on disk (tested), but not page text, password fields or fields with `autocomplete="off"`.
+- Every request uses `cache: 'no-store'` and `credentials: 'same-origin'`, and never follows a redirect. The one exception is the upload: only `XMLHttpRequest` reports progress, and it can't refuse a redirect. The policy blocks other sites, and an answer from any other address doesn't count.
 - Errors shown come from `CryptoError` messages, the API's fixed `message`, or fixed text in the page. An answer that isn't the expected JSON, or no answer, gets fixed text.
 - A name from a file is always cleaned before it is shown or saved:
   1. Normalise to NFC. Remove control characters, invisible characters and those that change the text direction.
@@ -43,7 +44,7 @@ This is the exact form of what step 4 of `plan.md` describes. If the two disagre
 - No sideways scrolling at 320 pixels wide. Buttons and fields are at least 44 pixels high, with text of at least 16 pixels.
 - Everything works with Tab, Shift+Tab, Enter, Space and Escape, and the focus is always visible.
 - Real buttons, labels, field groups and headings. Dialogs are `<dialog>` with `showModal()`, start on the safe choice, and give the focus back when they close.
-- When a view changes, its heading gets the focus. Progress is announced in a polite live region, and errors in an alert.
+- When a view changes, its heading gets the focus, but not when the page first opens. The outline follows `:focus-visible`, so it doesn't appear after a mouse click. Progress is announced in a polite live region, and errors in an alert.
 - A state is never shown by colour alone. Animations stop when the system asks for less motion.
 
 The look is plain: system fonts, one accent colour, light background. Colours are CSS variables in one file, so a brand can be added later.
@@ -59,7 +60,7 @@ Every request sends `X-Requested-With: XMLHttpRequest`. A 401, or a redirect, me
 3. Hide the code and ask for it to be typed. The owner can go back and see it again.
 4. Unlock the new key with the typed code. Only if that works, save the locked key. The page is then unlocked.
 
-If the server answers `key-exists`, drop the new key and ask for a reload.
+If the server answers `key-exists`, read the saved key and compare. If it is this one, an earlier answer got lost, and setup is complete. If it is another one, drop the new key and ask for a reload. If it can't be read, say that the code may already be in use, so the owner must keep it. Never say that a code is useless without having compared.
 
 **Recovery code field:** a password field with a button to show it, so browsers don't store it with the form or send it to a spelling service. It is emptied after every successful use.
 
@@ -72,7 +73,7 @@ If the server answers `key-exists`, drop the new key and ask for a reload.
 - Link lifetime from 1 to 14 days, 7 by default.
 - After the server accepts it, show the link once with a copy button. Say that it can't be shown again, and what to do if it's lost. A retry after an error uses a new token.
 
-**Requests:** newest first, each with its reference, state (Open, Expired, Closed or Deletion not finished), document types, link expiry, deletion date and files. A refresh button loads them again.
+**Requests:** newest first, each with its reference, state (Open, Expired, Closed or Deletion not finished), document types, link expiry, deletion date and files. A refresh button loads them again, and the time of the last update is shown next to it.
 
 - A file shows its cleaned name, or that it is locked, or that its name can't be opened, plus its size and arrival time.
 - **Download** needs the key. A dialog comes first every time: the server can't check files for harmful content, so open only what you expected. It adds a stronger warning when the ending isn't a usual document or picture type.

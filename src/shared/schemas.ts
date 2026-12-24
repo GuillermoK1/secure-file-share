@@ -1,32 +1,19 @@
 import * as z from 'zod';
 import { decodeBase64url } from './crypto/encoding';
+import { DOCUMENT_TYPES, REFERENCE_PATTERN, UUID_PATTERN, type DocumentType } from './fields';
 import * as limits from './limits';
 
 // Zod otherwise builds functions from strings, which a strict CSP blocks.
 z.config({ jitless: true });
 
-export const DOCUMENT_TYPES = [
-  'identity-card',
-  'passport',
-  'residence-permit',
-  'proof-of-address',
-  'payslip',
-  'employment-contract',
-  'bank-statement',
-  'tax-return',
-  'tax-certificate',
-  'invoice',
-] as const;
+export { DOCUMENT_TYPES, UUID_PATTERN, type DocumentType };
 
-export type DocumentType = (typeof DOCUMENT_TYPES)[number];
-
-export const UUID_PATTERN = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const uuid = z.string().regex(new RegExp(`^${UUID_PATTERN}$`));
 const sha256Hex = z.string().regex(/^[0-9a-f]{64}$/);
 const reference = z
   .string()
   .max(limits.MAX_REFERENCE_CHARS)
-  .regex(/^[A-Za-z0-9][A-Za-z0-9 ._/-]*$/);
+  .regex(REFERENCE_PATTERN);
 
 function base64url(minBytes: number, maxBytes: number) {
   return (

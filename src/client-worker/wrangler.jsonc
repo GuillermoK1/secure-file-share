@@ -8,6 +8,10 @@
   "preview_urls": false,
   "observability": { "enabled": false },
   "send_metrics": false,
+  // Builds the page before every deployment. npm finds the project from any folder inside it, which a
+  // relative "cwd" cannot do, because Wrangler reads it from the start folder.
+  "build": { "command": "npm run --silent pages:client" },
+  "assets": { "directory": "../../dist/pages/client", "run_worker_first": ["/api/*"] },
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "secure-file-share", "jurisdiction": "eu" }],
   "d1_databases": [
     {

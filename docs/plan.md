@@ -174,9 +174,9 @@ The main risks are someone else reaching the owner’s side, and changed page co
 
 ### Pages
 
-- [ ] Send the Content Security Policy described below on every page, with `Referrer-Policy: no-referrer`.
-- [ ] Keep the token and keys out of logs, error messages, `localStorage` and analytics.
-- [ ] Treat file names as hostile text. Remove path characters before saving, and never use `v-html`.
+- [x] Send the Content Security Policy described below on every page, with `Referrer-Policy: no-referrer`.
+- [x] Keep the token and keys out of logs, error messages, `localStorage` and analytics.
+- [x] Treat file names as hostile text. Remove path characters before saving, and never use `v-html`.
 - [ ] Use a lockfile, dependency alerts and secret scanning. Pin the exact `@hpke/core` version.
 
 ### Content Security Policy (CSP)
@@ -187,11 +187,11 @@ The CSP tells the browser to run only your own files, so injected code can’t r
 default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 ```
 
-- [ ] Put the policy in the `_headers` file. Cloudflare [doesn’t apply that file](https://developers.cloudflare.com/workers/static-assets/headers/index.md) to responses from Worker code, so the API must set its own security headers.
+- [x] Put the policy in the `_headers` file. Cloudflare [doesn’t apply that file](https://developers.cloudflare.com/workers/static-assets/headers/index.md) to responses from Worker code, so the API must set its own security headers.
 - [ ] Give the demo page a second policy, `connect-src 'none'`. Browsers enforce both, so the demo can’t send files with background requests.
-- [ ] Set Vite’s [`build.assetsInlineLimit`](https://vite.dev/config/build-options.html) to `0`. By default, Vite turns files under 4 KB into `data:` addresses, which this policy blocks.
-- [ ] Use Vue single-file components only. Their templates are [compiled during the build](https://vuejs.org/guide/scaling-up/tooling.html), so the page doesn’t need `unsafe-eval`.
-- [ ] Style with classes, not `style=""` attributes in templates, because the browser may block them.
+- [x] Set Vite’s [`build.assetsInlineLimit`](https://vite.dev/config/build-options.html) to `0`. By default, Vite turns files under 4 KB into `data:` addresses, which this policy blocks.
+- [x] Use Vue single-file components only. Their templates are [compiled during the build](https://vuejs.org/guide/scaling-up/tooling.html), so the page doesn’t need `unsafe-eval`.
+- [x] Style with classes, not `style=""` attributes in templates, because the browser may block them.
 
 On your own domain, Cloudflare can also add scripts to your pages. “Moving to your own domain” explains how to turn that off.
 
@@ -199,7 +199,7 @@ On your own domain, Cloudflare can also add scripts to your pages. “Moving to 
 
 - [x] Enforce 10 files and 25 MB per file, 5 GB in total and 500 uploads a day in D1, not only in the page.
 - [ ] Set a [budget alert](https://developers.cloudflare.com/billing/understand/usage-based-billing/) at the lowest amount Cloudflare accepts. It only warns you, so the app’s own limits do the real work.
-- [ ] When a daily limit is reached, refuse the request with a clear message. Never skip a check.
+- [x] When a daily limit is reached, refuse the request with a clear message. Never skip a check.
 
 ### Tests that must exist
 
@@ -207,9 +207,9 @@ On your own domain, Cloudflare can also add scripts to your pages. “Moving to 
 - [x] A client link can’t list, download or delete anything.
 - [x] The client Worker answers 404 on every owner route, even with a valid sign-in.
 - [x] Twenty uploads at once never exceed the 10-file limit.
-- [ ] A real browser opens every page of the production build, uploads, downloads and decrypts a file, and reports no CSP violations. Don’t test this on Vite’s development server, because it loads scripts and styles differently.
+- [x] A real browser opens every page of the production build, uploads, downloads and decrypts a file, and reports no CSP violations. Don’t test this on Vite’s development server, because it loads scripts and styles differently.
 - [ ] The same test runs once on both live `workers.dev` addresses.
-- [ ] An expired sign-in shows the reload message instead of failing silently.
+- [x] An expired sign-in shows the reload message instead of failing silently.
 
 ## GDPR checklist
 
@@ -223,8 +223,8 @@ Encryption lowers the risk, but the files are still personal data, so the usual 
 | Access log, with no names or IP addresses | To show who did what, and when | 90 days |
 | Owner’s email, held by Cloudflare Access | To sign in | While the account exists. Free-plan logs last [up to 24 hours](https://www.cloudflare.com/plans/sase-zero-trust.md) |
 
-- [ ] Ask the owner for a neutral reference such as `2026-014`, not a client’s name. The server can read this field.
-- [ ] Let the owner pick document types from a list, and ask them to request only what they need.
+- [x] Ask the owner for a neutral reference such as `2026-014`, not a client’s name. The server can read this field.
+- [x] Let the owner pick document types from a list, and ask them to request only what they need.
 - [ ] Before the upload button, show who receives the files, why, when they are deleted, and a link to the privacy notice.
 - [ ] Delete from R2 first, then from D1, and log the result. Add an R2 [lifecycle rule](https://developers.cloudflare.com/r2/buckets/object-lifecycles/) that removes anything older than 30 days, in case the hourly job fails.
 - [ ] State in the notice that deleted database records stay recoverable for [7 more days](https://developers.cloudflare.com/d1/platform/limits/). The files themselves are not in that database.

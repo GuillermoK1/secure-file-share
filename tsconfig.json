@@ -12,5 +12,5 @@
     "types": []
   },
   "include": ["src"],
-  "exclude": ["src/owner-worker", "src/client-worker"]
+  "exclude": ["src/owner-worker", "src/client-worker", "src/pages"]
 }

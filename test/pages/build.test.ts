@@ -1,0 +1,106 @@
+import { spawnSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { checkClientOrigin, checkRecipientName } from '../../scripts/build-values.mjs';
+import { path } from '../api/harness';
+
+const files = (folder: string) =>
+  readdirSync(path(folder), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => ({ name: entry.name, text: readFileSync(`${entry.parentPath}/${entry.name}`, 'utf8') }));
+
+describe('build values', () => {
+  it('takes an exact client origin only', () => {
+    for (const good of ['https://files.example.com', 'http://localhost:8790', 'https://a.example.com:8443']) {
+      expect(checkClientOrigin(good)).toBe(good);
+    }
+    for (const bad of [
+      undefined,
+      '',
+      'files.example.com',
+      'http://files.example.com',
+      'http://127.0.0.1:8790',
+      'https://files.example.com/',
+      'https://files.example.com/u',
+      'https://Files.example.com',
+      'https://files.example.com:443',
+      'ftp://localhost',
+    ]) {
+      expect(() => checkClientOrigin(bad)).toThrow('CLIENT_ORIGIN');
+    }
+  });
+
+  it('takes a recipient name of 1 to 80 characters', () => {
+    for (const good of ['A', 'Example Accounting', 'é'.repeat(80)]) expect(checkRecipientName(good)).toBe(good);
+    for (const bad of [undefined, '', ' ', ' Example', 'Example\n', 'a'.repeat(81)]) {
+      expect(() => checkRecipientName(bad)).toThrow('RECIPIENT_NAME');
+    }
+  });
+
+  it.each([
+    ['owner', 'CLIENT_ORIGIN', undefined],
+    ['owner', 'CLIENT_ORIGIN', 'http://files.example.com'],
+    ['client', 'RECIPIENT_NAME', undefined],
+    ['client', 'RECIPIENT_NAME', 'a'.repeat(81)],
+  ])('stops the %s build when %s is %j', (page, variable, value) => {
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    if (value === undefined) delete env[variable];
+    else env[variable] = value;
+    const run = spawnSync(process.execPath, [path('scripts/build-pages.mjs'), page], { env, encoding: 'utf8' });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain(variable);
+  });
+
+  it('builds each page as part of its deployment', () => {
+    for (const site of ['owner', 'client']) {
+      expect(readFileSync(path(`src/${site}-worker/wrangler.jsonc`), 'utf8')).toContain(`pages:${site}`);
+    }
+  });
+});
+
+describe('the built pages', () => {
+  it('has no owner route or owner page in the client build', () => {
+    const client = files('dist/pages/client');
+    for (const { text } of client) {
+      expect(text).not.toContain('/api/owner');
+      expect(text).not.toContain('Recovery code');
+    }
+    // The control: the same search does find them in the owner build.
+    expect(files('dist/pages/owner').some(({ text }) => text.includes('/api/owner'))).toBe(true);
+  });
+
+  it('has no source maps and no inline code', () => {
+    for (const site of ['owner', 'client']) {
+      const built = files(`dist/pages/${site}`);
+      expect(built.filter(({ name }) => name.endsWith('.map'))).toEqual([]);
+      for (const { name, text } of built) {
+        expect(text).not.toContain('sourceMappingURL');
+        if (name.endsWith('.html')) expect(text).not.toMatch(/<style|style=|\son\w+=|<script(?![^>]*\ssrc=)/);
+      }
+    }
+  });
+});
+
+describe('the page code', () => {
+  it('follows the rules', () => {
+    const forbidden = [
+      /v-html/,
+      /:style|v-bind:style|\sstyle=/,
+      /<style/,
+      /localStorage|sessionStorage|indexedDB|document\.cookie/,
+      /console\./,
+      /innerHTML|insertAdjacentHTML|\beval\(|new Function/,
+      /history\.(push|replace)State|location\.(hash|href|search)\s*=[^=]/,
+      /from '(zod|[^']*(schemas|shared\/http|-worker)[^']*)'/,
+    ];
+    const source = files('src/pages').filter(({ name }) => /\.(ts|vue|html)$/.test(name));
+    expect(source.length).toBeGreaterThan(10);
+    const found = source.flatMap(({ name, text }) =>
+      forbidden
+        // The pages have their own http.ts, which is not the Workers' one.
+        .filter((rule) => rule.test(text.replaceAll("'../shared/http'", "''")))
+        .map((rule) => `${name}: ${rule}`),
+    );
+    expect(found).toEqual([]);
+  });
+});
