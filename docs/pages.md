@@ -7,7 +7,7 @@ This is the exact form of what steps 4 and 5 of `plan.md` describe. If the two d
 - `src/pages/owner/` becomes `/` of the owner Worker. `src/pages/client/` becomes `/u` and `/privacy` of the client Worker. `src/pages/shared/` holds what both use, and `src/pages/public/` the `_headers` file and the icon.
 - Each Worker has its own Vite build, into `dist/pages/owner/` and `dist/pages/client/`, so no owner code can end up in the client Worker.
 - `assetsInlineLimit` is 0, and there are no source maps.
-- Three values are set when the pages are built. Neither has a default, and the build fails without them or with a bad one:
+- Three values are set when the pages are built. None has a default, and the build fails without them or with a bad one:
   - `CLIENT_ORIGIN` (owner page): the exact address that links point to. A wrong one would send clients to somebody else's page.
   - `RECIPIENT_NAME` (client page and privacy notice): who receives the files, 1 to 80 characters.
   - `PRIVACY_CONTACT` (privacy notice): the email address for questions about personal data. One plain address, at most 254 characters: letters, digits and `. _ + -`, then `@` and a domain with at least one dot.
