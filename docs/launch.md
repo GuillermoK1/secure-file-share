@@ -1,6 +1,6 @@
 # Launch list
 
-Every change that puts the tool online, in order. Done so far (2026-12-25): section 1, sections 3 and 4 (both Workers are online), in section 2 the bucket check, the 30-day rule and the tables, and in section 5 everything except deleting the test requests. **The hourly run failed its check** and needs a change: see the table. Each change on Cloudflare needs the owner's approval first. Use made-up files only.
+Every change that puts the tool online, in order. Done so far (2026-12-25): section 1, sections 3 and 4 (both Workers are online), in section 2 the bucket check, the 30-day rule and the tables, and in section 5 everything except deleting the test requests. **The cleanup job failed its check twice** and needs another change: see the table. Each change on Cloudflare needs the owner's approval first. Use made-up files only.
 
 `<account>` is the name in the account's `workers.dev` address. Commands are for PowerShell, in the project folder. **You** means the owner, at the computer.
 
@@ -72,7 +72,7 @@ If a check fails, take the Worker offline (see `breach-plan.md`) and fix it firs
 | Open the link on your phone, send a 25 MB file and a small one, then download and open both | Both are unchanged. Try Safari too if you can | You |
 | Revoke the application's tokens in Zero Trust while the owner page is open, wait 30 seconds, then press the Refresh button in the page (not the browser's) | "Your sign-in has expired". Reloading signs you in again without a code while the account-wide session lasts. With 15 minutes, a later reload asks for a new login (checked) | You |
 | CPU time of each kind of request, with `npx wrangler tail --format json` | Under 10 ms | Claude |
-| One hourly run with 10 requests that are due, 10 files each | Under 10 ms, and the requests and files are gone. **Result (2026-12-25): all gone, but 21 ms.** A run with almost nothing to do takes 4 ms, so each request costs about 1.7 ms. Fewer requests per run are needed, then measure again | Claude |
+| Cleanup runs with 10 requests that are due, 10 files each | Under 10 ms a run, and the requests and files are gone. **Result (2026-12-25): all gone, but over the limit.** All 10 in one run: 21 ms. 2 a run: 13, 13, 10, 13 and 7 ms. Nothing to delete: 2 ms. Another change is needed, then measure again | Claude |
 | Delete all test requests | No request and no file is left | You |
 
 For the upload checks, Claude needs two test links from you. The check of the cleanup job needs 10 made-up requests whose dates are changed directly in the database. Do it before any real request exists.
