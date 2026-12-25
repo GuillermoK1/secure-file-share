@@ -18,7 +18,7 @@ const EVENTS: Record<string, string> = {
 };
 const ACTORS: Record<string, string> = { owner: 'by you', client: 'by the client', system: 'automatically' };
 
-/** An unfinished upload that the hourly job removed. */
+/** An unfinished upload that the cleanup job removed. */
 const removed = (event: LogEvent) => event.type === 'file-failed' && event.actor === 'system';
 
 const all = ref(false);

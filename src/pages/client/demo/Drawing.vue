@@ -22,7 +22,7 @@ const BOXES = [
   },
   {
     name: 'Owner Worker, behind Cloudflare Access',
-    does: 'Lets in one email address only, and checks every sign-in itself. Deletes expired requests every hour.',
+    does: 'Lets in one email address only, and checks every sign-in itself. Deletes expired requests every 10 minutes.',
     access: CANNOT,
     sends: 'Encrypted files',
   },

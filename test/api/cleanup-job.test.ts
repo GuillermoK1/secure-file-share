@@ -1,7 +1,7 @@
 // The scheduled handler of the built owner Worker: what it deletes, when, and what happens when a part of it fails.
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { DAY_MS, HOUR_MS } from '../../src/shared/limits';
+import { DAY_MS, HOUR_MS, RUN_EVERY_MS } from '../../src/shared/limits';
 import { expectError, fakeSealed, path, send, startApi, until, type Api } from './harness';
 
 let api: Api;
@@ -29,10 +29,10 @@ const ids = async (table: 'files' | 'requests') =>
 const eventsBy = async (actor: string) =>
   (await api.events()).filter((e) => e['actor'] === actor).map((e) => [e['type'], e['request_id'], e['file_id']]);
 
-/** A time whose hour selects this digit for the objects without a row, about the present. */
+/** A time whose 10-minute period selects this digit for the objects without a row, about the present. */
 function timeFor(digit: string): number {
-  const hour = Math.floor(Date.now() / HOUR_MS);
-  return (hour - (hour % 16) + parseInt(digit, 16)) * HOUR_MS;
+  const period = Math.floor(Date.now() / RUN_EVERY_MS);
+  return (period - (period % 16) + parseInt(digit, 16)) * RUN_EVERY_MS;
 }
 
 /** A request row made by hand, with a chosen id. */
@@ -110,19 +110,21 @@ describe('expired requests', () => {
     expect(await ids('requests')).toEqual([]);
   });
 
-  it('go 10 a run, due ones oldest first and before deleting ones', async () => {
+  it('go 2 a run, due ones oldest first and before deleting ones', async () => {
     const now = Date.now();
     // Due, with the newest first by id, so that only the date can give the right order.
     const due: string[] = [];
-    for (let i = 0; i < 11; i++) due.push(await insertRequest(numbered(50 - i), now - 20 * DAY_MS + i));
+    for (let i = 0; i < 3; i++) due.push(await insertRequest(numbered(50 - i), now - 20 * DAY_MS + i));
     // Older than any due date, and still after them.
     const deleting = await insertRequest(numbered(1), 0, 'deleting');
 
     expect(await api.runJob(now)).toBe('ok');
-    expect(await ids('requests')).toEqual([deleting, due[10]!].sort());
-    expect((await eventsBy('system')).map(([, id]) => id)).toEqual(due.slice(0, 10));
+    expect(await ids('requests')).toEqual([deleting, due[2]!].sort());
+    const deleted = (id: string) => ['request-deleted', id, null];
+    expect(await eventsBy('system')).toEqual(due.slice(0, 2).map(deleted));
     expect(await api.runJob(now)).toBe('ok');
     expect(await ids('requests')).toEqual([]);
+    expect(await eventsBy('system')).toEqual([...due, deleting].map(deleted));
   });
 
   it('are still deleted after one whose deletion throws', async () => {
@@ -131,6 +133,8 @@ describe('expired requests', () => {
     const outcome = await withTrigger(`BEFORE DELETE ON requests WHEN OLD.id = '${older}'`, () => api.runJob(Date.now()));
     expect(await ids('requests')).toEqual([older]);
     expect(outcome).toBe('exception');
+    expect(await api.runJob(Date.now())).toBe('ok');
+    expect(await ids('requests')).toEqual([]);
   });
 
   it('are deleted although one of them fails, and the next run finishes that one', async () => {
@@ -180,9 +184,9 @@ describe('a failure in one task', () => {
   const all = { requests: true, uploads: true, objects: true, log: true };
 
   it.each([
-    ['requests', 'BEFORE DELETE ON requests', 'hourly-requests-failed'],
-    ['uploads', "BEFORE INSERT ON events WHEN NEW.type = 'file-failed'", 'hourly-uploads-failed'],
-    ['log', 'BEFORE DELETE ON events', 'hourly-log-failed'],
+    ['requests', 'BEFORE DELETE ON requests', 'cleanup-requests-failed'],
+    ['uploads', "BEFORE INSERT ON events WHEN NEW.type = 'file-failed'", 'cleanup-uploads-failed'],
+    ['log', 'BEFORE DELETE ON events', 'cleanup-log-failed'],
   ])('leaves the others running when D1 fails in the %s task', async (task, when, label) => {
     const { time, state } = await work();
     expect(await withTrigger(when, () => api.runJob(time))).toBe('exception');
@@ -193,11 +197,11 @@ describe('a failure in one task', () => {
   it('leaves the others running when the objects task fails', async () => {
     const { time, state } = await work();
     // Its own list is the only one with a single digit as the prefix.
-    const marker = `test-fail/${(Math.floor(time / HOUR_MS) % 16).toString(16)}`;
+    const marker = `test-fail/${(Math.floor(time / RUN_EVERY_MS) % 16).toString(16)}`;
     await api.bucket.put(marker, 'marker');
     expect(await api.runJob(time, 'list-fails')).toBe('exception');
     expect(await state()).toEqual({ ...all, objects: false });
-    expect(api.logs.join('\n')).toContain('hourly-objects-failed');
+    expect(api.logs.join('\n')).toContain('cleanup-objects-failed');
   });
 
   it('logs only fixed labels and the name of the error', async () => {
@@ -209,12 +213,12 @@ describe('a failure in one task', () => {
     // The second run deleted the request, so deleting objects needs a new one to fail on.
     const next = await dueRequest();
     await api.runJob(time, 'delete-fails');
-    await until(async () => api.logs.some((line) => line.includes('hourly-log-failed')));
+    await until(async () => api.logs.some((line) => line.includes('cleanup-log-failed')));
     const text = api.logs.join('\n');
     for (const secret of ['forced', due.id, due.token, due.file.id, next.id]) expect(text).not.toContain(secret);
-    const own = api.logs.filter((line) => /hourly-\w+-failed|request-delete-failed/.test(line));
+    const own = api.logs.filter((line) => /cleanup-\w+-failed|request-delete-failed/.test(line));
     expect(own.length).toBeGreaterThanOrEqual(3);
-    for (const line of own) expect(line).toMatch(/^(hourly-\w+-failed|request-delete-failed) \w+$/);
+    for (const line of own) expect(line).toMatch(/^(cleanup-\w+-failed|request-delete-failed) \w+$/);
   });
 });
 
@@ -293,7 +297,7 @@ describe('unfinished uploads', () => {
     await api.bucket.put(key, 'sample');
     const time = timeFor(stale.id.slice(0, 1));
     // Another digit, so that only the uploads task can fail here.
-    expect(await api.runJob(time + HOUR_MS, 'delete-fails')).toBe('exception');
+    expect(await api.runJob(time + RUN_EVERY_MS, 'delete-fails')).toBe('exception');
     expect(await ids('files')).toEqual([]);
     expect(await api.objectKeys()).toEqual([key]);
     expect(await api.runJob(time)).toBe('ok');
@@ -305,13 +309,13 @@ describe('objects without a row', () => {
   const digits = [...'0123456789abcdef'];
   const orphanOf = (digit: string) => `${digit}0000000-0000-4000-8000-000000000000/orphan`;
 
-  it('are checked one digit an hour, and all of them in 16 runs', async () => {
+  it('are checked one digit a run, and all of them in 16 runs', async () => {
     for (const digit of digits) await api.bucket.put(orphanOf(digit), 'sample');
     const start = timeFor('0');
     const left = new Set(digits.map(orphanOf));
     for (let i = 0; i < 16; i++) {
       // Starts in the middle of the digits, because any 16 runs in a row must do.
-      const time = start + (i + 7) * HOUR_MS;
+      const time = start + (i + 7) * RUN_EVERY_MS;
       expect(await api.runJob(time)).toBe('ok');
       left.delete(orphanOf(digits[(i + 7) % 16]!));
       expect(await api.objectKeys()).toEqual([...left].sort());
@@ -383,12 +387,12 @@ describe('the job itself', () => {
     expect([await api.events(), await api.objectKeys(), await api.usage()]).toEqual([[], [], before]);
   });
 
-  it('has one hourly cron, in the owner Worker only', () => {
+  it('has one cron, every 10 minutes, in the owner Worker only', () => {
     const config = (worker: string) =>
       JSON.parse(readFileSync(path(`src/${worker}/wrangler.jsonc`), 'utf8').replace(/^\s*\/\/.*$/gm, '')) as {
         triggers?: { crons: string[] };
       };
-    expect(config('owner-worker').triggers).toEqual({ crons: ['17 * * * *'] });
+    expect(config('owner-worker').triggers).toEqual({ crons: ['7,17,27,37,47,57 * * * *'] });
     expect(config('client-worker').triggers).toBeUndefined();
   });
 

@@ -7,6 +7,7 @@ import {
   HOUR_MS,
   OBJECTS_PER_RUN,
   REQUESTS_PER_RUN,
+  RUN_EVERY_MS,
   UNFINISHED_AFTER_HOURS,
   UNFINISHED_PER_RUN,
 } from '../shared/limits';
@@ -31,7 +32,7 @@ async function deleteDueRequests(env: Env, now: number): Promise<boolean> {
     try {
       if ((await deleteRequest(env, id, 'system')) === 'failed') all = false;
     } catch (error) {
-      logFailure('hourly-requests-failed', error);
+      logFailure('cleanup-requests-failed', error);
       all = false;
     }
   }
@@ -57,8 +58,8 @@ async function removeUnfinishedUploads(env: Env, now: number): Promise<void> {
 }
 
 async function removeObjectsWithoutRow(env: Env, now: number): Promise<void> {
-  // One digit a run, so that all objects are checked every 16 hours.
-  const prefix = (Math.floor(now / HOUR_MS) % 16).toString(16);
+  // One digit a run, so that 16 runs in a row check all objects.
+  const prefix = (Math.floor(now / RUN_EVERY_MS) % 16).toString(16);
   // The list comes first: a row always exists before its object.
   const { objects } = await env.BUCKET.list({ prefix, limit: OBJECTS_PER_RUN });
   if (objects.length === 0) return;
@@ -84,7 +85,7 @@ async function removeOldEvents(env: Env, now: number): Promise<void> {
 }
 
 /** Safe to run twice, late, or at the same moment as an upload or an owner action. */
-export async function runHourlyJob(env: Env, now: number): Promise<void> {
+export async function runCleanupJob(env: Env, now: number): Promise<void> {
   let failed = false;
   const task = async (label: string, run: () => Promise<unknown>) => {
     try {
@@ -94,10 +95,10 @@ export async function runHourlyJob(env: Env, now: number): Promise<void> {
       failed = true;
     }
   };
-  await task('hourly-requests-failed', () => deleteDueRequests(env, now));
-  await task('hourly-uploads-failed', () => removeUnfinishedUploads(env, now));
-  await task('hourly-objects-failed', () => removeObjectsWithoutRow(env, now));
-  await task('hourly-log-failed', () => removeOldEvents(env, now));
+  await task('cleanup-requests-failed', () => deleteDueRequests(env, now));
+  await task('cleanup-uploads-failed', () => removeUnfinishedUploads(env, now));
+  await task('cleanup-objects-failed', () => removeObjectsWithoutRow(env, now));
+  await task('cleanup-log-failed', () => removeOldEvents(env, now));
   // So that Cloudflare lists the run as failed. Whatever is left is done in the next run.
-  if (failed) throw new Error('The hourly job failed');
+  if (failed) throw new Error('The cleanup job failed');
 }

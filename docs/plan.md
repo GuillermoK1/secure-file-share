@@ -64,7 +64,7 @@ Two Workers share the same storage, each with its own `workers.dev` address. Nei
 + Owner browser (highlighted) · Creates requests and copies links · Unlocks the private key and decrypts files
 + Cloudflare Access · Lets in one email address only
 + Client Worker, public · Serves the client and demo pages, checks every link, enforces limits · Has no route that lists, downloads or deletes files
-+ Owner Worker, behind Access · Serves the owner page, checks every sign-in · Every hour, deletes whatever has expired
++ Owner Worker, behind Access · Serves the owner page, checks every sign-in · Every 10 minutes, deletes whatever has expired
 + R2 storage, EU · Encrypted files only
 + D1 database, EU · Requests, encrypted file names, access log
 + Client browser → Client Worker: Encrypted files + link token
@@ -156,7 +156,7 @@ The tenth route, `GET /api/u/request`, gives the client page the reference, docu
 1. **Reserve.** One D1 statement checks the expiry and every limit, then adds to the counters. Two uploads at the same moment can’t both take the last place.
 2. **Send.** The Worker requires a `Content-Length` that matches the reserved size, then streams the file to R2. R2 [checks the SHA-256 hash](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/) itself, which saves Worker CPU. Each reservation allows one attempt, so a file can’t be overwritten and a failed upload needs a new reservation.
 3. **Confirm.** The file is marked as received only if the request is still open. If not, the client Worker deletes it from R2.
-4. **Clean up.** The owner Worker’s hourly job removes reservations that are more than an hour old and returns their space.
+4. **Clean up.** The owner Worker’s cleanup job removes reservations that are more than an hour old and returns their space.
 
 ## Security checklist
 
@@ -226,7 +226,7 @@ Encryption lowers the risk, but the files are still personal data, so the usual 
 - [x] Ask the owner for a neutral reference such as `2026-014`, not a client’s name. The server can read this field.
 - [x] Let the owner pick document types from a list, and ask them to request only what they need.
 - [x] Before the upload button, show who receives the files, why, when they are deleted, and a link to the privacy notice.
-- [x] Delete from R2 first, then from D1, and log the result. Add an R2 [lifecycle rule](https://developers.cloudflare.com/r2/buckets/object-lifecycles/) that removes anything older than 30 days, in case the hourly job fails.
+- [x] Delete from R2 first, then from D1, and log the result. Add an R2 [lifecycle rule](https://developers.cloudflare.com/r2/buckets/object-lifecycles/) that removes anything older than 30 days, in case the cleanup job fails.
 - [x] State in the notice that deleted database records stay recoverable for [7 more days](https://developers.cloudflare.com/d1/platform/limits/). The files themselves are not in that database.
 - [ ] Accept Cloudflare’s data processing agreement and name Cloudflare in the notice. EU jurisdiction covers where data is stored, not where every request is handled.
 - [x] Use no analytics or advertising cookies. Mention the Access sign-in cookie in the notice.

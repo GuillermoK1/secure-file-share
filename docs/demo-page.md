@@ -35,7 +35,7 @@ Files can be read only in the two browsers. A Worker is a small program on Cloud
 -> Encrypted files
 3. Storage in the European Union | R2 keeps the encrypted files. The D1 database keeps the requests, the encrypted file names and the log. | Can't read the files
 -> Encrypted files
-4. Owner Worker, behind Cloudflare Access | Lets in one email address only, and checks every sign-in itself. Deletes expired requests every hour. | Can't read the files
+4. Owner Worker, behind Cloudflare Access | Lets in one email address only, and checks every sign-in itself. Deletes expired requests every 10 minutes. | Can't read the files
 -> Encrypted files
 5. Owner browser | Creates requests and links. Unlocks the private key and decrypts the files. | Can read the files
 

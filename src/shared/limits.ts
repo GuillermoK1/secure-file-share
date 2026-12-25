@@ -21,12 +21,13 @@ export const MAX_SEALED_INFO_BYTES = 2048;
 export const MAX_REFERENCE_CHARS = 40;
 export const MAX_EVENTS_LISTED = 1000;
 
-// The hourly job.
+// The cleanup job.
+export const RUN_EVERY_MS = 10 * 60 * 1000;
 export const UNFINISHED_AFTER_HOURS = 1;
-/** So that files are gone by the date shown, even if one run is missed. */
+/** So that files are gone by the date shown, even if several runs are missed. */
 export const DELETE_AHEAD_HOURS = 2;
 export const EVENT_KEEP_DAYS = 90;
-export const REQUESTS_PER_RUN = 10;
+export const REQUESTS_PER_RUN = 2;
 export const UNFINISHED_PER_RUN = 500;
 export const OBJECTS_PER_RUN = 1000;
 export const EVENTS_PER_RUN = 1000;

@@ -382,7 +382,7 @@ export async function startApi({ pages = false } = {}) {
   /** Starts the real scheduled handler of a built owner Worker. */
   async function runJob(time: number, name = 'owner'): Promise<string> {
     const target = await mf.getWorker(name);
-    const { outcome } = await target.scheduled({ scheduledTime: new Date(time), cron: '17 * * * *' });
+    const { outcome } = await target.scheduled({ scheduledTime: new Date(time), cron: '7,17,27,37,47,57 * * * *' });
     return outcome;
   }
 

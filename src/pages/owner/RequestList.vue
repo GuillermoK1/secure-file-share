@@ -58,7 +58,7 @@ watch(
   { immediate: true },
 );
 
-/** Still there after its deletion date, so the hourly job isn't working. */
+/** Still there after its deletion date, so the cleanup job isn't working. */
 const isOverdue = (request: StoredRequest) => request.deleteAt < Date.now();
 
 function stateOf(request: StoredRequest): string {
@@ -140,7 +140,7 @@ async function confirm() {
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-if="!requests.length">No requests yet.</p>
     <p v-if="requests.some(isOverdue)" class="warning">
-      Automatic deletion is late. Delete the overdue requests yourself, then check the hourly job in Cloudflare.
+      Automatic deletion is late. Delete the overdue requests yourself, then check the cleanup job in Cloudflare.
     </p>
 
     <ul class="plain">

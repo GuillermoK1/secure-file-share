@@ -49,7 +49,7 @@ If `secret put` fails on the draft, put the three values in a JSON file outside 
 **Claude:**
 
 ```powershell
-$env:RECIPIENT_NAME = 'Alpha'
+$env:RECIPIENT_NAME = 'GK Dev Services'
 $env:PRIVACY_CONTACT = 'info@gkdevservices.com'
 npx wrangler deploy --config src/client-worker/wrangler.jsonc
 ```
@@ -91,7 +91,7 @@ Read the dependency alerts on GitHub, and run `npm audit` and `npm outdated`. A 
 
 ## Before a real client uses it
 
-- Put the real business name in `RECIPIENT_NAME`, and check the privacy notice again.
+- `RECIPIENT_NAME` is `GK Dev Services` since 2026-12-25. If the registered name is different, or another business uses the tool, put that name there and check the privacy notice again.
 - Fill in a private copy of `breach-plan.md`. The one in the repository is public.
 - Move to your own domain, as described in `plan.md`. Also turn on **Always Use HTTPS** for the zone and add a rate limiting rule for `/api/*`. Neither exists on `workers.dev`: browsers force HTTPS there, but nothing limits the number of calls.
 - If another business uses the tool, sign a contract that covers Article 28 of the GDPR first.

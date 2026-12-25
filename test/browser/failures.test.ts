@@ -317,7 +317,7 @@ describe('the owner page at work', () => {
 
   it('warns about requests that are still there after their deletion date', async () => {
     const WARNING =
-      'Automatic deletion is late. Delete the overdue requests yourself, then check the hourly job in Cloudflare.';
+      'Automatic deletion is late. Delete the overdue requests yourself, then check the cleanup job in Cloudflare.';
     await request('overdue-open');
     await request('overdue-deleting');
     const set = (change: string, reference: string) =>
