@@ -16,9 +16,9 @@ One file, `src/shared/limits.ts`, holds every number.
 | Deletion date | 7 days after the link expires or is closed. Closing never moves it later. The cleanup job deletes up to 2 hours before it |
 | Total storage | 5,000,000,000 encrypted bytes, counting reserved space |
 | Uploads a day | 500 reservations per UTC day. A failed or deleted one still counts |
-| Unfinished upload | Removed once its reservation is an hour old |
+| Unfinished upload | Removed by the first hourly tidying run after its reservation is an hour old, so within about 2 hours |
 | Log entry | Kept for 90 days |
-| Requests deleted per run of the cleanup job | 2 |
+| Requests deleted per run of the cleanup job | 1 |
 | JSON body | 8 KB, with a required `Content-Length` |
 | Sealed name and type | 17 to 2,048 bytes |
 
@@ -113,15 +113,22 @@ A Worker that dies halfway leaves an `uploading` row and maybe an object. The cl
 
 One Cron Trigger on the owner Worker, every 10 minutes: `7,17,27,37,47,57 * * * *`. It is not a route, so nobody can start it from outside. "Now" is the scheduled time of the run. The job is safe to run twice, late, or at the same moment as an upload or an owner action.
 
-Four tasks run one after the other. If one fails, a fixed label is logged and the next one still runs. If any failed, the run ends with an error, so Cloudflare lists it as failed. Whatever is left is done in the next run.
+A run is one of two kinds, chosen by its scheduled time only. It never does the work of the other kind, even if it has nothing to do.
 
-1. **Requests.** Take up to 2 whose deletion date is at most 2 hours away, or whose status is `deleting`. The first kind goes first, oldest date first, so that a deletion that keeps failing can't hold up the others. Delete each with the shared function, as `system`. One that fails doesn't stop the next.
-   - The 2 hours keep the promise that files are gone by the date shown, even if several runs are missed.
-2. **Unfinished uploads.** Take up to 500 files that are `reserved` or `uploading` and were reserved an hour ago or more, oldest first. In one batch, log `file-failed` as `system` for each and delete the rows, which gives the place and the space back. Then delete their objects.
+**Deleting run** (minutes 17, 27, 37, 47 and 57). Take at most 1 request whose deletion date is at most 2 hours away, or whose status is `deleting`. The first kind goes first, oldest date first. Delete it with the shared function, as `system`. That allows 5 an hour and 120 a day. The owner can also delete any request by hand at any time.
+
+- The 2 hours keep the promise that files are gone by the date shown, even if several runs are missed or up to 10 requests are due at the same moment.
+- A deletion that keeps failing leaves its request `deleting`, so it can't hold up the ones that are due. It can only hold up other half-finished deletions.
+
+**Tidying run** (minute 7, the first 10-minute period of each hour). Three tasks run one after the other:
+
+1. **Unfinished uploads.** Take up to 500 files that are `reserved` or `uploading` and were reserved an hour ago or more, oldest first. In one batch, log `file-failed` as `system` for each and delete the rows, which gives the place and the space back. Then delete their objects.
    - The rows go first here. Otherwise an upload that is still running could be confirmed after its object was deleted, and the client would see "received" for a file that is gone. Without a row it can't be confirmed, and the client Worker removes its own object.
-   - If deleting the objects fails, task 3 finds them later.
-3. **Objects without a row.** List up to 1,000 objects whose key starts with one hexadecimal digit, and delete those with no row in `files` for exactly that request and file. The digit is the number of 10-minute periods since 1970, modulo 16, so 16 runs in a row (160 minutes) check all objects.
+   - If deleting the objects fails, task 2 finds them later.
+2. **Objects without a row.** List up to 1,000 objects whose key starts with one hexadecimal digit, and delete those with no row in `files` for exactly that request and file. The digit is the number of hours since 1970, modulo 16, so 16 tidying runs in a row (16 hours) check all objects.
    - The list comes first and the check second. A row always exists before its object, so an object without a row at that point is never one that is still arriving.
-4. **Log.** Delete up to 1,000 entries that are 90 days old or more, oldest first.
+3. **Log.** Delete up to 1,000 entries that are 90 days old or more, oldest first.
 
-**CPU time.** The limit is 10 ms a run, and local tests can't measure it. Measured on Cloudflare on 2026-12-25, with 10 small files in each request: 10 requests in one run took 21 ms. With 2 a run, five runs took 13, 13, 10, 13 and 7 ms, and a run with nothing to delete 2 ms. Every run finished, but **2 a run are still too many**. The start of a deletion seems to cost more than each further request, so a lower number alone may not be enough. At 2 a run, the job deletes up to 288 requests a day. The requests come first, so if a run is ever stopped, the other tasks wait and not the deletions.
+If something fails, a fixed label is logged and the next task still runs. If any failed, the run ends with an error, so Cloudflare lists it as failed. Whatever is left is done in a later run.
+
+**CPU time.** The limit is 10 ms a run, and local tests can't measure it. Measured on Cloudflare on 2026-12-25, with 10 small files in each request: 10 requests in one run took 21 ms. With 2 a run, five runs took 13, 13, 10, 13 and 7 ms, and a run with nothing to delete 2 ms. All four tasks were in every run then. The start of a deletion seems to cost more than each further request. That is why a run now deletes at most 1 request and does nothing else.
