@@ -319,8 +319,10 @@ describe('objects without a row', () => {
   });
 
   it('are those with no row for exactly that request and file', async () => {
-    const request = await insertRequest('a0000000-0000-4000-8000-000000000000', Date.now() + 30 * DAY_MS);
-    const other = await insertRequest('a1111111-0000-4000-8000-000000000000', Date.now() + 30 * DAY_MS);
+    // The uploads are new at the time of the run, which can be hours away from the present.
+    const time = timeFor('a');
+    const request = await insertRequest('a0000000-0000-4000-8000-000000000000', time + 30 * DAY_MS);
+    const other = await insertRequest('a1111111-0000-4000-8000-000000000000', time + 30 * DAY_MS);
     const keys: string[] = [];
     for (const [i, status] of ['reserved', 'uploading', 'received'].entries()) {
       await run(
@@ -329,13 +331,13 @@ describe('objects without a row', () => {
         numbered(i),
         request,
         status,
-        Date.now(),
+        time,
       );
       keys.push(`${request}/${numbered(i)}`);
     }
     const wrong = [`${other}/${numbered(2)}`, `${request}/${numbered(9)}`];
     for (const key of [...keys, ...wrong]) await api.bucket.put(key, 'sample');
-    expect(await api.runJob(timeFor('a'))).toBe('ok');
+    expect(await api.runJob(time)).toBe('ok');
     expect(await api.objectKeys()).toEqual(keys.sort());
   });
 });

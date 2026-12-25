@@ -55,6 +55,7 @@ export interface SendOptions {
 
 export function expectSecurityHeaders(headers: IncomingHttpHeaders): void {
   expect(headers['content-security-policy']).toBe("default-src 'none'; frame-ancestors 'none'");
+  expect(headers['strict-transport-security']).toBe('max-age=31536000');
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['referrer-policy']).toBe('no-referrer');
   expect(headers['cache-control']).toBe('no-store');

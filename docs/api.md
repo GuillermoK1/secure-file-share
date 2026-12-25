@@ -48,7 +48,7 @@ A link is **usable** when the token hash matches, the status is `open` and `expi
 ## Every answer
 
 - Errors are `{"error": code, "message": text}`. They never repeat the input or show an internal error.
-- Headers: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `Cross-Origin-Resource-Policy: same-origin`. Never a CORS header.
+- Headers: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Strict-Transport-Security: max-age=31536000`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `Cross-Origin-Resource-Policy: same-origin`. Never a CORS header.
 - An unknown path or method, or a malformed id in the path, answers 404 `not-found`.
 - Bad JSON input answers 400 `invalid-input`, 411 `length-required`, 413 `body-too-large` or 415 `unsupported-type`.
 - Any unexpected failure, including a D1 or R2 daily limit, answers 503 `unavailable`. Only a fixed label and the error's name are logged.

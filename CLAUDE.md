@@ -8,12 +8,12 @@ Full plan: `docs/plan.md`. Follow its "Rules for the coding agent" section exact
 - **Step 3 is done** (2026-12-24): both Workers, the database and all routes, exact rules in `docs/api.md`. Local only: nothing is deployed, the migration isn't applied to the real database, and no Worker secret is set.
 - **Step 4 is done** (2026-12-24): the owner and client pages, exact rules in `docs/pages.md`. Local only. Checked in Chrome, Edge and Firefox; Safari, a real phone and a screen reader are untested.
 - **Step 5 is done** (2026-12-24): the hourly job (`docs/api.md`) and the privacy notice (`docs/pages.md`). The user approved the text in `docs/privacy-notice.md`; ask before changing it. Local only. The R2 lifecycle rule (30 days) changes Cloudflare, so ask for it separately at launch.
-- **Step 6 is done** (2026-12-24): the demo page at `/demo` of the client Worker, exact rules in `docs/pages.md`. The user approved the text in `docs/demo-page.md`; ask before changing it. Local only. Checked in Chrome and Firefox. Start step 7 only when the user asks.
-- For step 7: the project has no README yet. It must say that `@hpke/core` hasn't been formally audited.
+- **Step 6 is done** (2026-12-24): the demo page at `/demo` of the client Worker, exact rules in `docs/pages.md`. The user approved the text in `docs/demo-page.md`; ask before changing it. Local only. Checked in Chrome and Firefox.
+- **Step 7, part 1 is done** (2026-12-25), on the PC only: the security review (`docs/security-review.md`), the README, a draft breach plan (`docs/breach-plan.md`, the user has to fill in its table) and the launch list (`docs/launch.md`).
+- **Step 7, part 2 is the launch.** Follow `docs/launch.md` in order. Every change on Cloudflare needs the user's approval first.
+- Every commit carries the user's private email address as its author. Don't push the code anywhere before the user has decided about that.
 - To deploy, `CLIENT_ORIGIN` (the client Worker's address), `RECIPIENT_NAME` (who receives the files) and `PRIVACY_CONTACT` (email address in the privacy notice) must be set, or the build stops. Chosen by the user (2026-12-24): `RECIPIENT_NAME` is `Alpha` and `PRIVACY_CONTACT` is `info@gkdevservices.com`. `Alpha` is a placeholder: the notice must name the real business before a real client uses the tool. The tests keep their own sample values.
-- To deploy, also turn on the 401 answer for background requests in Access.
 - Decided (2026-12-24): the list of document types stays as it is. The tool has no field for a client's name, only the neutral reference.
-- Before launch, check on real Cloudflare: CPU time (also of an hourly run with 10 due requests), 20 uploads at once, a real sign-in, an upload without `Content-Length`, that the client pages set no cookie, and that `/demo` is served with both policies.
 - Done (2026-12-24): EU R2 bucket and EU D1 database, both named `secure-file-share`. 25 MB through a Worker: at most 1 ms CPU. CSP page passes on `workers.dev` in Chrome and Edge.
 - Decided (2026-12-24): two Workers on `workers.dev`, one for the owner (all behind Access) and one public for clients. Own domain comes later.
 - Done: Access protects the whole owner test Worker, and the owner's real sign-in was accepted (1 ms CPU).
