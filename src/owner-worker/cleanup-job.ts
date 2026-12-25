@@ -6,7 +6,6 @@ import {
   EVENTS_PER_RUN,
   HOUR_MS,
   OBJECTS_PER_RUN,
-  REQUESTS_PER_RUN,
   RUN_EVERY_MS,
   UNFINISHED_AFTER_HOURS,
   UNFINISHED_PER_RUN,
@@ -18,25 +17,16 @@ interface Env {
   BUCKET: R2Bucket;
 }
 
-/** False if any of them could not be deleted. */
-async function deleteDueRequests(env: Env, now: number): Promise<boolean> {
+/** Deletes the next request that is due, if there is one. False if it could not be deleted. */
+async function deleteDueRequest(env: Env, now: number): Promise<boolean> {
   // A deletion that keeps failing leaves its request "deleting", so those go last and can't hold up the others.
-  const { results } = await env.DB.prepare(
+  const next = await env.DB.prepare(
     `SELECT id FROM requests WHERE delete_at <= ?1 OR status = 'deleting'
-     ORDER BY status = 'deleting', delete_at, id LIMIT ?2`,
+     ORDER BY status = 'deleting', delete_at, id LIMIT 1`,
   )
-    .bind(now + DELETE_AHEAD_HOURS * HOUR_MS, REQUESTS_PER_RUN)
-    .all<{ id: string }>();
-  let all = true;
-  for (const { id } of results) {
-    try {
-      if ((await deleteRequest(env, id, 'system')) === 'failed') all = false;
-    } catch (error) {
-      logFailure('cleanup-requests-failed', error);
-      all = false;
-    }
-  }
-  return all;
+    .bind(now + DELETE_AHEAD_HOURS * HOUR_MS)
+    .first<{ id: string }>();
+  return next === null || (await deleteRequest(env, next.id, 'system')) !== 'failed';
 }
 
 async function removeUnfinishedUploads(env: Env, now: number): Promise<void> {
@@ -58,8 +48,8 @@ async function removeUnfinishedUploads(env: Env, now: number): Promise<void> {
 }
 
 async function removeObjectsWithoutRow(env: Env, now: number): Promise<void> {
-  // One digit a run, so that 16 runs in a row check all objects.
-  const prefix = (Math.floor(now / RUN_EVERY_MS) % 16).toString(16);
+  // One digit a tidying run, so that 16 of them, an hour apart, check all objects.
+  const prefix = (Math.floor(now / HOUR_MS) % 16).toString(16);
   // The list comes first: a row always exists before its object.
   const { objects } = await env.BUCKET.list({ prefix, limit: OBJECTS_PER_RUN });
   if (objects.length === 0) return;
@@ -84,6 +74,9 @@ async function removeOldEvents(env: Env, now: number): Promise<void> {
     .run();
 }
 
+/** The first run of each hour tidies up; every other run deletes. Never both, to stay within the CPU limit. */
+const isTidyingRun = (now: number) => now % HOUR_MS < RUN_EVERY_MS;
+
 /** Safe to run twice, late, or at the same moment as an upload or an owner action. */
 export async function runCleanupJob(env: Env, now: number): Promise<void> {
   let failed = false;
@@ -95,10 +88,13 @@ export async function runCleanupJob(env: Env, now: number): Promise<void> {
       failed = true;
     }
   };
-  await task('cleanup-requests-failed', () => deleteDueRequests(env, now));
-  await task('cleanup-uploads-failed', () => removeUnfinishedUploads(env, now));
-  await task('cleanup-objects-failed', () => removeObjectsWithoutRow(env, now));
-  await task('cleanup-log-failed', () => removeOldEvents(env, now));
-  // So that Cloudflare lists the run as failed. Whatever is left is done in the next run.
+  if (isTidyingRun(now)) {
+    await task('cleanup-uploads-failed', () => removeUnfinishedUploads(env, now));
+    await task('cleanup-objects-failed', () => removeObjectsWithoutRow(env, now));
+    await task('cleanup-log-failed', () => removeOldEvents(env, now));
+  } else {
+    await task('cleanup-requests-failed', () => deleteDueRequest(env, now));
+  }
+  // So that Cloudflare lists the run as failed. Whatever is left is done in a later run.
   if (failed) throw new Error('The cleanup job failed');
 }
