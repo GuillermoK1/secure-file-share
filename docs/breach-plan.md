@@ -1,6 +1,6 @@
 # What to do after a data breach
 
-**Draft, not legal advice.** For the person who runs the tool. Fill in the table below before a real client uses it.
+**Draft, not legal advice.** For the person who runs the tool. Fill in the table below before a real client uses it, in a private copy: this file is public.
 
 | Fill in | |
 | --- | --- |

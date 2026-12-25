@@ -86,11 +86,11 @@ For the upload checks, Claude needs two test links from you. The hourly check ne
 
 ## Every month
 
-Run `npm audit` and `npm outdated`. A security fix in `@hpke/core`, Vue or Zod needs an update, `npm run check` and a new deployment. If the code is on GitHub, its dependency alerts do the first part.
+Read the dependency alerts on GitHub, and run `npm audit` and `npm outdated`. A security fix in `@hpke/core`, Vue or Zod needs an update, `npm run check` and a new deployment.
 
 ## Before a real client uses it
 
 - Put the real business name in `RECIPIENT_NAME`, and check the privacy notice again.
-- Fill in `breach-plan.md`.
+- Fill in a private copy of `breach-plan.md`. The one in the repository is public.
 - Move to your own domain, as described in `plan.md`. Also turn on **Always Use HTTPS** for the zone and add a rate limiting rule for `/api/*`. Neither exists on `workers.dev`: browsers force HTTPS there, but nothing limits the number of calls.
 - If another business uses the tool, sign a contract that covers Article 28 of the GDPR first.

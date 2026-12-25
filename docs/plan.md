@@ -177,7 +177,7 @@ The main risks are someone else reaching the owner’s side, and changed page co
 - [x] Send the Content Security Policy described below on every page, with `Referrer-Policy: no-referrer`.
 - [x] Keep the token and keys out of logs, error messages, `localStorage` and analytics.
 - [x] Treat file names as hostile text. Remove path characters before saving, and never use `v-html`.
-- [ ] Use a lockfile, dependency alerts and secret scanning. Pin the exact `@hpke/core` version.
+- [x] Use a lockfile, dependency alerts and secret scanning. Pin the exact `@hpke/core` version.
 
 ### Content Security Policy (CSP)
 

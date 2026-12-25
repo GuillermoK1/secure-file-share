@@ -43,7 +43,7 @@ Tests are in `test/`. "Live" means that it can only be checked on Cloudflare.
 | File names treated as hostile | `pages/names`, `browser/failures` |
 | No inline code, `v-html` or `style` attribute | `pages/build` |
 | Lockfile and exact versions | `package-lock.json`, `package.json` |
-| Dependency alerts and secret scanning | **Open** |
+| Dependency alerts and secret scanning | On since 2026-12-25, when the code went on GitHub |
 | All limits enforced in the database | `api/concurrency`, `api/input`, `api/upload` |
 | Tampering, a swapped file or a wrong key fails safely | `crypto/file`, `browser/failures`, `browser/demo` |
 | The link can't list, download or delete. No owner route in the client Worker | `api/security`, `pages/build` |
@@ -59,8 +59,6 @@ Tests are in `test/`. "Live" means that it can only be checked on Cloudflare.
 
 ## Still open
 
-1. Decide whether the code goes on GitHub.
-2. Turn on dependency alerts and secret scanning there, or run `npm audit` every month without GitHub.
-3. Everything in `launch.md`.
-4. The empty table in `breach-plan.md`.
-5. Safari and a screen reader, which haven't been tested.
+1. Everything in `launch.md`.
+2. The empty table in `breach-plan.md`.
+3. Safari and a screen reader, which haven't been tested.
