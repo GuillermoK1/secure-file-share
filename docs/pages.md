@@ -83,9 +83,9 @@ If the server answers `key-exists`, read the saved key and compare. If it is thi
 - **Download** needs the key. A dialog comes first every time: the server can't check files for harmful content, so open only what you expected. It adds a stronger warning when the ending isn't a usual document or picture type.
 - The file is decrypted in the page and saved as `application/octet-stream` through a temporary address, under its cleaned name. It is never displayed. Nothing is saved if decryption fails.
 - **Close** and **Delete** each ask first, and say what will happen. Delete is offered in every state.
-- A request that is still there after its deletion date means that the hourly job isn't working. Its state is "Deletion overdue", unless it is "Deletion not finished", and a warning above the list says: "Automatic deletion is late. Delete the overdue requests yourself, then check the hourly job in Cloudflare."
+- A request that is still there after its deletion date means that the cleanup job isn't working. Its state is "Deletion overdue", unless it is "Deletion not finished", and a warning above the list says: "Automatic deletion is late. Delete the overdue requests yourself, then check the cleanup job in Cloudflare."
 
-**Log:** time, what happened, who did it and the request's reference, or "Deleted request". The newest 50 first, with a button for the rest. An unfinished upload that the hourly job removed reads "Unfinished upload removed automatically".
+**Log:** time, what happened, who did it and the request's reference, or "Deleted request". The newest 50 first, with a button for the rest. An unfinished upload that the cleanup job removed reads "Unfinished upload removed automatically".
 
 ## Client page
 

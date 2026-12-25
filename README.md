@@ -16,14 +16,14 @@ It replaces collecting IDs and payslips by email, where copies stay in inboxes f
 2. The owner creates a request. The link holds a random token and the owner's public key, both after the `#`, a part that browsers don't send when they load a page. The server stores only a hash of the token.
 3. The client opens the link and chooses files. The browser encrypts each one for the owner's key, then uploads it.
 4. The owner downloads the encrypted file, and the browser decrypts it and saves it.
-5. An hourly job deletes what has expired.
+5. Every 10 minutes, a cleanup job deletes what has expired.
 
 It runs on Cloudflare's free tier, as two separate Workers that share storage in the European Union:
 
 | Part | What it does |
 | --- | --- |
 | Client Worker, public | Serves the client page, the privacy notice and the demo. Checks every link and limit. Has no route that lists, downloads or deletes files |
-| Owner Worker, behind Cloudflare Access | Serves the owner page to one email address, checks every sign-in itself, and runs the hourly job |
+| Owner Worker, behind Cloudflare Access | Serves the owner page to one email address, checks every sign-in itself, and runs the cleanup job |
 | R2 and D1 | Encrypted files, and a database with requests, encrypted file names and a log |
 
 ## Encryption

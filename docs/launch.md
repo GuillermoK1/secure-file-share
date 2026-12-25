@@ -18,7 +18,7 @@ Every change that puts the tool online, in order. Done so far (2026-12-25): sect
 | Change | How | Undo |
 | --- | --- | --- |
 | Check that the bucket is private (no change) | `npx wrangler r2 bucket dev-url get secure-file-share --jurisdiction eu` and `npx wrangler r2 bucket domain list secure-file-share --jurisdiction eu` | |
-| Delete anything older than 30 days, in case the hourly job fails | `npx wrangler r2 bucket lifecycle add secure-file-share delete-after-30-days --expire-days 30 --jurisdiction eu`, then `lifecycle list` | `lifecycle remove` |
+| Delete anything older than 30 days, in case the cleanup job fails | `npx wrangler r2 bucket lifecycle add secure-file-share delete-after-30-days --expire-days 30 --jurisdiction eu`, then `lifecycle list` | `lifecycle remove` |
 | Create the tables | `npx wrangler d1 migrations list secure-file-share --remote --config src/owner-worker/wrangler.jsonc`, then the same with `apply` | Delete the tables. They are empty until the first use |
 | Budget alert at the lowest amount accepted | Manage Account > Billing > Billable Usage > Create budget alert. It only warns, it doesn't stop anything | Delete the alert |
 | Read and accept the data processing agreement | [Cloudflare's agreement](https://www.cloudflare.com/cloudflare-customer-dpa/) is part of its self-serve terms. Look for it in the account settings too, and save a copy | |
@@ -75,7 +75,7 @@ If a check fails, take the Worker offline (see `breach-plan.md`) and fix it firs
 | One hourly run with 10 requests that are due, 10 files each | Under 10 ms, and the requests and files are gone. **Result (2026-12-25): all gone, but 21 ms.** A run with almost nothing to do takes 4 ms, so each request costs about 1.7 ms. Fewer requests per run are needed, then measure again | Claude |
 | Delete all test requests | No request and no file is left | You |
 
-For the upload checks, Claude needs two test links from you. The hourly check needs 10 made-up requests whose dates are changed directly in the database. Do it before any real request exists.
+For the upload checks, Claude needs two test links from you. The check of the cleanup job needs 10 made-up requests whose dates are changed directly in the database. Do it before any real request exists.
 
 ## 6. After the checks
 

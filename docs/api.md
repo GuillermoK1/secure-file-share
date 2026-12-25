@@ -13,12 +13,12 @@ One file, `src/shared/limits.ts`, holds every number.
 | Link lifetime | 1 to 14 days, 7 by default |
 | Files per request | 10, counting reserved, uploading and received ones |
 | File size | 26,214,400 bytes before encryption, 16 more after |
-| Deletion date | 7 days after the link expires or is closed. Closing never moves it later. The hourly job deletes up to 2 hours before it |
+| Deletion date | 7 days after the link expires or is closed. Closing never moves it later. The cleanup job deletes up to 2 hours before it |
 | Total storage | 5,000,000,000 encrypted bytes, counting reserved space |
 | Uploads a day | 500 reservations per UTC day. A failed or deleted one still counts |
 | Unfinished upload | Removed once its reservation is an hour old |
 | Log entry | Kept for 90 days |
-| Requests deleted per run of the hourly job | 10 |
+| Requests deleted per run of the cleanup job | 2 |
 | JSON body | 8 KB, with a required `Content-Length` |
 | Sealed name and type | 17 to 2,048 bytes |
 
@@ -75,7 +75,7 @@ Checks run in this order, before any routing:
 - `reference`: 1 to 40 characters, starting with a letter or digit, then letters, digits, spaces and `. _ / -`. ASCII only.
 - `documentTypes`: 1 or more different values from the fixed list in `src/shared/schemas.ts`.
 
-**Deleting a request** is one function, used by this route and by the hourly job, with the actor as a parameter:
+**Deleting a request** is one function, used by this route and by the cleanup job, with the actor as a parameter:
 
 1. Set the status to `deleting`, which makes the link unusable and stops uploads from being confirmed.
 2. Delete every R2 object under `<request id>/`, listed from R2 itself.
@@ -107,21 +107,21 @@ This Worker contains no owner route, and no code that lists or reads files or th
 4. Mark the file as received only if it is still `uploading` and the link is still usable, and log `file-received`.
 5. If step 3 fails, delete the object and the row, log `file-failed`, and answer 422 `upload-failed`. If step 4 finds the link unusable, do the same but answer 404 `link-unavailable`.
 
-A Worker that dies halfway leaves an `uploading` row and maybe an object. The hourly job removes both. An object can also be left without a row, if a client disconnects just as the owner deletes the request.
+A Worker that dies halfway leaves an `uploading` row and maybe an object. The cleanup job removes both. An object can also be left without a row, if a client disconnects just as the owner deletes the request.
 
-## The hourly job
+## The cleanup job
 
-One Cron Trigger on the owner Worker, `17 * * * *`. It is not a route, so nobody can start it from outside. "Now" is the scheduled time of the run. The job is safe to run twice, late, or at the same moment as an upload or an owner action.
+One Cron Trigger on the owner Worker, every 10 minutes: `7,17,27,37,47,57 * * * *`. It is not a route, so nobody can start it from outside. "Now" is the scheduled time of the run. The job is safe to run twice, late, or at the same moment as an upload or an owner action.
 
 Four tasks run one after the other. If one fails, a fixed label is logged and the next one still runs. If any failed, the run ends with an error, so Cloudflare lists it as failed. Whatever is left is done in the next run.
 
-1. **Requests.** Take up to 10 whose deletion date is at most 2 hours away, or whose status is `deleting`. The first kind goes first, oldest date first, so that a deletion that keeps failing can't hold up the others. Delete each with the shared function, as `system`. One that fails doesn't stop the next.
-   - The 2 hours keep the promise that files are gone by the date shown, even if one run is missed.
+1. **Requests.** Take up to 2 whose deletion date is at most 2 hours away, or whose status is `deleting`. The first kind goes first, oldest date first, so that a deletion that keeps failing can't hold up the others. Delete each with the shared function, as `system`. One that fails doesn't stop the next.
+   - The 2 hours keep the promise that files are gone by the date shown, even if several runs are missed.
 2. **Unfinished uploads.** Take up to 500 files that are `reserved` or `uploading` and were reserved an hour ago or more, oldest first. In one batch, log `file-failed` as `system` for each and delete the rows, which gives the place and the space back. Then delete their objects.
    - The rows go first here. Otherwise an upload that is still running could be confirmed after its object was deleted, and the client would see "received" for a file that is gone. Without a row it can't be confirmed, and the client Worker removes its own object.
    - If deleting the objects fails, task 3 finds them later.
-3. **Objects without a row.** List up to 1,000 objects whose key starts with one hexadecimal digit, and delete those with no row in `files` for exactly that request and file. The digit is the number of hours since 1970, modulo 16, so all objects are checked every 16 hours without going over the CPU limit.
+3. **Objects without a row.** List up to 1,000 objects whose key starts with one hexadecimal digit, and delete those with no row in `files` for exactly that request and file. The digit is the number of 10-minute periods since 1970, modulo 16, so 16 runs in a row (160 minutes) check all objects.
    - The list comes first and the check second. A row always exists before its object, so an object without a row at that point is never one that is still arriving.
 4. **Log.** Delete up to 1,000 entries that are 90 days old or more, oldest first.
 
-Local tests can't measure CPU time. On Cloudflare, a run with 10 due requests of 10 files each took 21 ms on 2026-12-25, and one with almost nothing to do 4 ms. The limit is 10 ms, so `REQUESTS_PER_RUN` is too high. **Open.**
+**CPU time.** The limit is 10 ms a run, and local tests can't measure it. On Cloudflare on 2026-12-25, an hourly run with 10 due requests of 10 files each took 21 ms, and one with almost nothing to do 4 ms. That is why a run deletes only 2 requests, up to 288 a day. The requests come first, so if a run is ever stopped, the other tasks wait and not the deletions.

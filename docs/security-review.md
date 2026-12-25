@@ -41,7 +41,7 @@ Tests are in `test/`. "Live" means that it can only be checked on Cloudflare.
 | Same answer for a wrong, expired or closed link | `api/lifecycle` |
 | A file must belong to the request of the link | `api/upload` |
 | Exact security policy on every file, two on the demo | `pages/headers`, `browser/flow`, `browser/demo`. Live |
-| No token or key in logs, errors or storage | `crypto/leaks`, `api/hourly-job`, `browser/flow` |
+| No token or key in logs, errors or storage | `crypto/leaks`, `api/cleanup-job`, `browser/flow` |
 | File names treated as hostile | `pages/names`, `browser/failures` |
 | No inline code, `v-html` or `style` attribute | `pages/build` |
 | Lockfile and exact versions | `package-lock.json`, `package.json` |
@@ -49,7 +49,7 @@ Tests are in `test/`. "Live" means that it can only be checked on Cloudflare.
 | All limits enforced in the database | `api/concurrency`, `api/input`, `api/upload` |
 | Tampering, a swapped file or a wrong key fails safely | `crypto/file`, `browser/failures`, `browser/demo` |
 | The link can't list, download or delete. No owner route in the client Worker | `api/security`, `pages/build` |
-| Automatic deletion, storage first | `api/hourly-job`, `api/lifecycle`. The 30-day storage rule is still open |
+| Automatic deletion, storage first | `api/cleanup-job`, `api/lifecycle`. The 30-day storage rule is on since 2026-12-25 |
 
 ## Accepted limits
 
