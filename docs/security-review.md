@@ -19,7 +19,7 @@ Nothing on Cloudflare was checked or changed. That is part of `launch.md`.
 | # | Finding | Severity | State |
 | --- | --- | --- | --- |
 | 1 | No `Strict-Transport-Security` header. It makes no difference on `workers.dev`, where browsers always use HTTPS. On your own domain, someone on the same network could have changed the first page over plain HTTP | Low | Fixed in both Workers |
-| 2 | Every commit carries a private email address as its author. It would become public with the code | Medium for privacy | **Open.** Change it before the code goes on GitHub |
+| 2 | Every commit carried a private email address as its author. It would have become public with the code | Medium for privacy | Fixed: the history now has the business address |
 | 3 | Access creates its sign-in cookie without `HttpOnly` and with `SameSite=None`. The owner Worker checks `Origin` itself, so this isn't a hole, only a missing second barrier | Low | Step in `launch.md` |
 | 4 | Without care, the owner page would be public for a few minutes, until Access is on. It holds no secret, and the API refuses every call | Low | The order in `launch.md` avoids it |
 | 5 | There was no procedure for replacing a leaked or lost key. Links that are still open would keep using the old one | Low | Written in `breach-plan.md`, and tried in the simulator |
@@ -59,7 +59,7 @@ Tests are in `test/`. "Live" means that it can only be checked on Cloudflare.
 
 ## Still open
 
-1. Decide whether the code goes on GitHub, and change the author address first.
+1. Decide whether the code goes on GitHub.
 2. Turn on dependency alerts and secret scanning there, or run `npm audit` every month without GitHub.
 3. Everything in `launch.md`.
 4. The empty table in `breach-plan.md`.
