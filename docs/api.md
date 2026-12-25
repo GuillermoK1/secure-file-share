@@ -124,4 +124,4 @@ Four tasks run one after the other. If one fails, a fixed label is logged and th
    - The list comes first and the check second. A row always exists before its object, so an object without a row at that point is never one that is still arriving.
 4. **Log.** Delete up to 1,000 entries that are 90 days old or more, oldest first.
 
-Local tests can't measure CPU time, so a run with 10 due requests has to be measured on Cloudflare before launch (limit: 10 ms).
+Local tests can't measure CPU time. On Cloudflare, a run with 10 due requests of 10 files each took 21 ms on 2026-12-25, and one with almost nothing to do 4 ms. The limit is 10 ms, so `REQUESTS_PER_RUN` is too high. **Open.**

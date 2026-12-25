@@ -165,10 +165,10 @@ The main risks are someone else reaching the owner’s side, and changed page co
 ### Access
 
 - [x] Check the Access token (`Cf-Access-Jwt-Assertion`) in the owner Worker on every API route: signature, issuer, audience, expiry and your email address. Cloudflare’s simpler `ctx.access` [isn’t available with static files](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
-- [ ] Protect the owner Worker with Access for all traffic, not only previews. Turn off preview addresses on both Workers.
+- [x] Protect the owner Worker with Access for all traffic, not only previews. Turn off preview addresses on both Workers.
 - [x] On owner routes that change something, require the owner Worker’s exact `Origin` and the header `X-Requested-With: XMLHttpRequest`. This blocks requests triggered by other sites, and by your other Workers: browsers treat all addresses under `<account>.workers.dev` as one site.
 - [x] Send no CORS headers from either Worker, so pages on other addresses can’t read the answers.
-- [ ] Handle an expired sign-in. Turn on the `401` response for background requests in Access, and send `X-Requested-With` on [every owner request](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/). On a `401`, ask the owner to reload the page, sign in and enter the recovery code again.
+- [x] Handle an expired sign-in. Turn on the `401` response for background requests in Access, and send `X-Requested-With` on [every owner request](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/). On a `401`, ask the owner to reload the page, sign in and enter the recovery code again.
 - [x] Give the same answer for a wrong, expired or closed link, so nobody learns which ones existed.
 - [x] Check that a file belongs to the request behind the token on every client call.
 
@@ -226,7 +226,7 @@ Encryption lowers the risk, but the files are still personal data, so the usual 
 - [x] Ask the owner for a neutral reference such as `2026-014`, not a client’s name. The server can read this field.
 - [x] Let the owner pick document types from a list, and ask them to request only what they need.
 - [x] Before the upload button, show who receives the files, why, when they are deleted, and a link to the privacy notice.
-- [ ] Delete from R2 first, then from D1, and log the result. Add an R2 [lifecycle rule](https://developers.cloudflare.com/r2/buckets/object-lifecycles/) that removes anything older than 30 days, in case the hourly job fails.
+- [x] Delete from R2 first, then from D1, and log the result. Add an R2 [lifecycle rule](https://developers.cloudflare.com/r2/buckets/object-lifecycles/) that removes anything older than 30 days, in case the hourly job fails.
 - [x] State in the notice that deleted database records stay recoverable for [7 more days](https://developers.cloudflare.com/d1/platform/limits/). The files themselves are not in that database.
 - [ ] Accept Cloudflare’s data processing agreement and name Cloudflare in the notice. EU jurisdiction covers where data is stored, not where every request is handled.
 - [x] Use no analytics or advertising cookies. Mention the Access sign-in cookie in the notice.

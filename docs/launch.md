@@ -1,6 +1,6 @@
 # Launch list
 
-Every change that puts the tool online, in order. Nothing here has been done yet. Each change on Cloudflare needs the owner's approval first. Use made-up files only.
+Every change that puts the tool online, in order. Done so far (2026-12-25): section 1, sections 3 and 4 (both Workers are online), in section 2 the bucket check, the 30-day rule and the tables, and in section 5 everything except deleting the test requests. **The hourly run failed its check** and needs a change: see the table. Each change on Cloudflare needs the owner's approval first. Use made-up files only.
 
 `<account>` is the name in the account's `workers.dev` address. Commands are for PowerShell, in the project folder. **You** means the owner, at the computer.
 
@@ -32,8 +32,9 @@ Access should be on before the page is online. If Cloudflare doesn't allow that 
 3. **You:** in Zero Trust > Access controls > Applications, open the new application:
    - Copy the audience tag (AUD), and save it with `npx wrangler secret put ACCESS_AUD --config src/owner-worker/wrangler.jsonc`.
    - Under Cookie settings, turn **HttpOnly** on and set **SameSite** to **Lax**. Both are weaker by default. Strict can cause endless redirects.
-   - Set the session to 8 hours. The default is 24.
+   - Set the session to 8 hours. The default is 24. Also set Access controls > Access settings > **Set your global session duration** to 15 minutes, the shortest. That account-wide session lasts 24 hours by default, and renews the first one without asking for a code. It applies to every application behind Access.
    - Turn on the 401 answer for background requests, if the application offers it. The page also handles a redirect.
+   - Optional, still open: ask for an authenticator app too. Register it at `<team>.cloudflareaccess.com/AddMfaDevice` (this is separate from the one for the Cloudflare dashboard), then choose Custom MFA settings and **Require every login** in the application's MFA tab.
 4. **Claude:** deploy it.
 
    ```powershell
@@ -64,14 +65,14 @@ If a check fails, take the Worker offline (see `breach-plan.md`) and fix it firs
 | Every owner route on the client Worker | 404 | Claude |
 | Headers of every page and script on both Workers | Exactly those in `_headers` | Claude |
 | `/demo`, `/demo.html` and `/demo/` | `/demo` has both policies. The other two redirect to it | Claude |
-| Client pages in a clean browser | No cookie and no added script. Note any header that Cloudflare adds | Claude |
-| Upload without `Content-Length`, and one with a changed byte | 411 and 422, and nothing stays in storage | Claude |
+| Client pages in a clean browser | No cookie and no added script. Cloudflare adds `NEL` and `Report-To`, which let a browser report failed connections to Cloudflare | Claude |
+| Upload without `Content-Length`, and one with a changed byte | Cloudflare adds the missing length, so an unchanged file arrives (200). A wrong size gets 400 and a changed byte 422, and nothing stays in storage | Claude |
 | 20 uploads at once on one link | Exactly 10 arrive | Claude |
 | Sign in, set up the key, save the recovery code in a password manager, create a link | Works, and only you see the code | You |
 | Open the link on your phone, send a 25 MB file and a small one, then download and open both | Both are unchanged. Try Safari too if you can | You |
-| Revoke the sign-in in Zero Trust while the owner page is open, then press Refresh | "Your sign-in has expired" | You |
+| Revoke the application's tokens in Zero Trust while the owner page is open, wait 30 seconds, then press the Refresh button in the page (not the browser's) | "Your sign-in has expired". Reloading signs you in again without a code while the account-wide session lasts. With 15 minutes, a later reload asks for a new login (checked) | You |
 | CPU time of each kind of request, with `npx wrangler tail --format json` | Under 10 ms | Claude |
-| One hourly run with 10 requests that are due | Under 10 ms, and the requests and files are gone | Claude |
+| One hourly run with 10 requests that are due, 10 files each | Under 10 ms, and the requests and files are gone. **Result (2026-12-25): all gone, but 21 ms.** A run with almost nothing to do takes 4 ms, so each request costs about 1.7 ms. Fewer requests per run are needed, then measure again | Claude |
 | Delete all test requests | No request and no file is left | You |
 
 For the upload checks, Claude needs two test links from you. The hourly check needs 10 made-up requests whose dates are changed directly in the database. Do it before any real request exists.

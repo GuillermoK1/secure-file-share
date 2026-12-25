@@ -31,7 +31,7 @@ Write down the time, then find your case. If you aren't sure, take the worse one
 
 **Take a Worker offline.** Cloudflare dashboard > Workers & Pages > the Worker > Settings > Domains & Routes > Disable, next to `workers.dev`. Do `file-requests` first, then `file-requests-owner`. The hourly deletion keeps running. A new deployment puts the address back online.
 
-**End the sign-ins.** Zero Trust > Access controls > Applications > the owner application > Edit > Revoke existing tokens. Someone who can read your email can sign in again, so secure your email account at the same time.
+**End the sign-ins.** Zero Trust > Team & Resources > Users > select the user > Action > Revoke. The next visit should ask for a new code. **Revoke existing tokens** in the application is not enough: Cloudflare also keeps an account-wide session, which lets the same browser back in without a code (seen on 2026-12-25). Someone who can read your email can still sign in again, so secure your email account at the same time.
 
 **Secure the Cloudflare account.** In My Profile: change the password, revoke every other session, check two-factor authentication, and roll or delete all API tokens. Then deploy both Workers again from a commit you trust.
 

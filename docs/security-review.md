@@ -24,6 +24,8 @@ Nothing on Cloudflare was checked or changed. That is part of `launch.md`.
 | 4 | Without care, the owner page would be public for a few minutes, until Access is on. It holds no secret, and the API refuses every call | Low | The order in `launch.md` avoids it |
 | 5 | There was no procedure for replacing a leaked or lost key. Links that are still open would keep using the old one | Low | Written in `breach-plan.md`, and tried in the simulator |
 | 6 | One test of the hourly job failed at 9 of 16 hours, because its clock was wrong. The job itself was right | None for users | Fixed |
+| 7 | The breach plan said that revoking the application's tokens ends every sign-in. The live test showed that an account-wide session signs the same browser in again without a code | Low | Corrected in `breach-plan.md`. The account-wide session is now 15 minutes, and the test passed |
+| 8 | An hourly run that deletes 10 requests uses 21 ms of CPU time, and the free plan allows 10 ms. It finished, but Cloudflare may stop such a run. The rest would then wait for the next run, so files could stay longer than promised | Medium | **Open.** Delete fewer requests per run, more often |
 
 ## Checklist and evidence
 

@@ -8,7 +8,7 @@ It replaces collecting IDs and payslips by email, where copies stay in inboxes f
 - **The link can add files, but never open them.**
 - **Everything has a deletion date.** Files are gone at the latest 7 days after the link expires or is closed.
 
-**Status:** first version, tested with made-up files only. It isn't online yet, and no real client has used it.
+**Status:** first version, tested with made-up files only. It has been online for testing since December 2026, and no real client has used it.
 
 ## How it works
 
