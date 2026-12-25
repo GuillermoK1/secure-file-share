@@ -25,7 +25,7 @@ Nothing on Cloudflare was checked or changed. That is part of `launch.md`.
 | 5 | There was no procedure for replacing a leaked or lost key. Links that are still open would keep using the old one | Low | Written in `breach-plan.md`, and tried in the simulator |
 | 6 | One test of the hourly job failed at 9 of 16 hours, because its clock was wrong. The job itself was right | None for users | Fixed |
 | 7 | The breach plan said that revoking the application's tokens ends every sign-in. The live test showed that an account-wide session signs the same browser in again without a code | Low | Corrected in `breach-plan.md`. The account-wide session is now 15 minutes, and the test passed |
-| 8 | A cleanup run that deletes 2 requests uses 7 to 13 ms of CPU time (10 requests: 21 ms), and the free plan allows 10 ms. Every run finished, but Cloudflare may stop such a run. The rest would then wait for the next run, so files could stay longer than promised | Medium | **Open.** Fewer requests per run, more often, was not enough. Do less work in each run |
+| 8 | A cleanup run that deleted 10 requests used 21 ms of CPU time, and one with 2 requests 7 to 13 ms. The free plan allows 10 ms. Every run finished, but Cloudflare may stop such a run, so files could have stayed longer than promised | Medium | Fixed: a run deletes 1 request and does nothing else, and one run an hour does the other tasks. Measured on Cloudflare: 4 and 5 ms |
 
 ## Checklist and evidence
 
