@@ -1,6 +1,6 @@
 # Privacy notice
 
-Last changed: 24 December 2026
+Last changed: 25 December 2026
 
 This notice is about the files and data you send through a link from {recipient}.
 

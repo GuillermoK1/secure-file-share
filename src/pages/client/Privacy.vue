@@ -9,7 +9,7 @@ const contact = __PRIVACY_CONTACT__;
 <template>
   <main>
     <h1>Privacy notice</h1>
-    <p>Last changed: 24 December 2026</p>
+    <p>Last changed: 25 December 2026</p>
     <p>This notice is about the files and data you send through a link from {{ recipient }}.</p>
 
     <section>
