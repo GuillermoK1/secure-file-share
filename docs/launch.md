@@ -1,6 +1,6 @@
 # Launch list
 
-Every change that puts the tool online, in order. **All of it was done by 2026-12-26**, except the authenticator app (optional) and signing out of Wrangler, which waits for the move to the own domain. The live version has the tag `v1.0.0`. Each change on Cloudflare needs the owner's approval first. Use made-up files only.
+Every change that puts the tool online, in order. **All of it was done by 2026-12-26**, except the authenticator app (optional) and signing out of Wrangler. The first live version has the tag `v1.0.0`. After the move to the own domain on 2026-12-26, these checks of section 5 were repeated: sign-in, owner routes, headers, client pages, a changed byte, more uploads at once than places, and a photo sent from a phone. The others were not, because that code didn't change. Each change on Cloudflare needs the owner's approval first. Use made-up files only.
 
 Commands are for PowerShell, in the project folder. **You** means the owner, at the computer.
 
@@ -95,7 +95,7 @@ These settings are in the Cloudflare dashboard, under the domain, and not in thi
 | SSL/TLS > Edge Certificates > Always Use HTTPS | On | A first visit without HTTPS is redirected |
 | Configuration Rule for the two addresses | Rocket Loader, Email Obfuscation, Real User Monitoring and Zaraz off | They can add or change scripts |
 | Security > Settings > Bot Fight Mode | Off for the whole domain | It adds its own script |
-| Rate limiting rule (the free plan has one) | Path starts with `/api/`: more than 40 requests in 10 seconds from one IP address are blocked for 10 seconds | Slows down someone who wants to use up the daily limits. A client who sends 10 files needs 21 requests |
+| Rate limiting rule (the free plan has one) | Path starts with `/api/`: more than 40 requests in 10 seconds from one IP address are blocked for 10 seconds | Slows down someone who wants to use up the daily limits. A client who sends 10 files needs 21 requests. Checked: it blocks, and ends after about 10 seconds. Cloudflare counts roughly, so the block started after about 60 quick requests. Other paths have no limit |
 | Redirect Rule | `gkdevservices.com` leads to `www.gkdevservices.com` | For the website, not for this tool |
 
 ## Every month

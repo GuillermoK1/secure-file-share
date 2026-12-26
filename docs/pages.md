@@ -20,7 +20,7 @@ This is the exact form of what steps 4 to 6 of `plan.md` describe. If the two di
 
 - `Content-Security-Policy`: exactly the policy in `plan.md`
 - `Referrer-Policy: no-referrer`
-- `Strict-Transport-Security: max-age=31536000`, for your own domain later. Browsers already use only HTTPS for `workers.dev`
+- `Strict-Transport-Security: max-age=31536000`. After the first visit, browsers use only HTTPS for this address
 - `X-Content-Type-Options: nosniff`
 - `X-Robots-Tag: noindex`
 - `Cross-Origin-Opener-Policy: same-origin`

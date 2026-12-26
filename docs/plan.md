@@ -2,7 +2,7 @@
 
 Dec 24, 2026 · @Guillermo
 
-An accountant or lawyer sends a client a link, the client uploads documents, and only the person who asked can open them. The first version takes about 62 hours and is designed to cost $0 on Cloudflare’s free tier. Cloudflare still asks for payment details before it turns on two of the services used here. It runs on free `workers.dev` addresses, and should move to your own domain before a real client uses it.
+An accountant or lawyer sends a client a link, the client uploads documents, and only the person who asked can open them. The first version takes about 62 hours and is designed to cost $0 on Cloudflare’s free tier. Cloudflare still asks for payment details before it turns on two of the services used here. It runs on two addresses under `gkdevservices.com`.
 
 It replaces collecting IDs and payslips by email, where copies stay in inboxes for years. For your portfolio, it shows encryption, access control and automatic deletion in one small product.
 
@@ -28,7 +28,7 @@ The first version has one owner, who signs in, and clients who never create an a
 | File deletion | 7 days after the link expires or is closed |
 | Total storage | 5 GB across all requests, then new uploads are refused |
 
-**Left for later:** your own domain, several users, email notifications, passkeys, resumable uploads, a Spanish version, and a log that can prove it wasn’t altered.
+**Left for later:** several users, email notifications, passkeys, resumable uploads, a Spanish version, and a log that can prove it wasn’t altered.
 
 **Keep the real tool private.** A public upload tool would let strangers use your account to share files you can’t inspect. On your portfolio, publish a demo page that runs the same encryption code on sample files inside the visitor’s browser and uploads nothing. Its own security policy tells the browser to block every upload.
 
@@ -89,15 +89,17 @@ Two Workers share the same storage, each with its own address. Neither holds any
 
 ### Moving to your own domain
 
-Cloudflare [recommends `workers.dev`](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) only for personal or hobby projects, and clients may not trust a link without your brand. Move before a real client uses the tool:
+Cloudflare [recommends `workers.dev`](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) only for personal or hobby projects, and clients may not trust a link without your brand. **Steps 1 to 6 were done on 2026-12-26,** and step 7 is open:
 
-1. Move the domain’s DNS to Cloudflare, or use a separate domain. The DNS for `gkdevservices.com` is at IONOS, so copy every record first, including email (MX) and `www`.
+1. Move the domain’s DNS to Cloudflare. Copy every record first, including email (MX, SPF, DKIM and DMARC) and `www`. The registration and the email stay at IONOS.
 2. Close the open requests, because their links use the old address.
 3. Give each Worker a [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), update the client address in the owner page, and turn off `workers.dev` on both.
 4. Add one [Configuration Rule](https://developers.cloudflare.com/rules/configuration-rules/settings/) for these addresses that turns off Rocket Loader, Email Obfuscation, Web Analytics and Zaraz. They can add or change scripts on your pages.
 5. Keep Bot Fight Mode off. It [adds its own script](https://developers.cloudflare.com/bots/reference/javascript-detections/), which can’t be turned off separately. It isn’t among the Configuration Rule settings, so check whether your main site depends on it.
 6. Repeat the sign-in and security policy tests on the new addresses.
-7. Link the demo from the portfolio. The `workers.dev` address isn’t suitable for that, because it shows the account name.
+7. Link the demo from the portfolio: `files.gkdevservices.com/demo`.
+
+The settings of the domain are listed in `launch.md`.
 
 ## Encryption and keys
 
@@ -167,7 +169,7 @@ The main risks are someone else reaching the owner’s side, and changed page co
 
 - [x] Check the Access token (`Cf-Access-Jwt-Assertion`) in the owner Worker on every API route: signature, issuer, audience, expiry and your email address. Cloudflare’s simpler `ctx.access` [isn’t available with static files](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
 - [x] Protect the owner Worker with Access for all traffic, not only previews. Turn off preview addresses on both Workers.
-- [x] On owner routes that change something, require the owner Worker’s exact `Origin` and the header `X-Requested-With: XMLHttpRequest`. This blocks requests triggered by other sites, and by your other Workers: browsers treat all addresses under `<account>.workers.dev` as one site.
+- [x] On owner routes that change something, require the owner Worker’s exact `Origin` and the header `X-Requested-With: XMLHttpRequest`. This blocks requests triggered by other sites, and by your own website: browsers treat all addresses under `gkdevservices.com` as one site.
 - [x] Send no CORS headers from either Worker, so pages on other addresses can’t read the answers.
 - [x] Handle an expired sign-in. Turn on the `401` response for background requests in Access, and send `X-Requested-With` on [every owner request](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/). On a `401`, ask the owner to reload the page, sign in and enter the recovery code again.
 - [x] Give the same answer for a wrong, expired or closed link, so nobody learns which ones existed.
@@ -278,4 +280,4 @@ Finish these checks before building anything else, because each one could change
 
 ### Portfolio page
 
-Show the demo, the architecture drawing, and a short text on why the link can’t open files. Include the section on what the design doesn’t protect against, because clients who care about security will look for it. Once you move to your own domain, a subdomain such as `files.gkdevservices.com` keeps it under your brand.
+Show the demo, the architecture drawing, and a short text on why the link can’t open files. Include the section on what the design doesn’t protect against, because clients who care about security will look for it. The demo is at `files.gkdevservices.com/demo`, under your brand.
