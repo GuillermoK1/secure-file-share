@@ -97,6 +97,7 @@ Cloudflare [recommends `workers.dev`](https://developers.cloudflare.com/workers/
 4. Add one [Configuration Rule](https://developers.cloudflare.com/rules/configuration-rules/settings/) for these addresses that turns off Rocket Loader, Email Obfuscation, Web Analytics and Zaraz. They can add or change scripts on your pages.
 5. Keep Bot Fight Mode off. It [adds its own script](https://developers.cloudflare.com/bots/reference/javascript-detections/), which can’t be turned off separately. It isn’t among the Configuration Rule settings, so check whether your main site depends on it.
 6. Repeat the sign-in and security policy tests on the new addresses.
+7. Link the demo from the portfolio. The `workers.dev` address isn’t suitable for that, because it shows the account name.
 
 ## Encryption and keys
 
@@ -198,7 +199,7 @@ On your own domain, Cloudflare can also add scripts to your pages. “Moving to 
 ### Limits and cost
 
 - [x] Enforce 10 files and 25 MB per file, 5 GB in total and 500 uploads a day in D1, not only in the page.
-- [ ] Set a [budget alert](https://developers.cloudflare.com/billing/understand/usage-based-billing/) at the lowest amount Cloudflare accepts. It only warns you, so the app’s own limits do the real work.
+- [x] Set a [budget alert](https://developers.cloudflare.com/billing/understand/usage-based-billing/) at the lowest amount Cloudflare accepts. It only warns you, so the app’s own limits do the real work.
 - [x] When a daily limit is reached, refuse the request with a clear message. Never skip a check.
 
 ### Tests that must exist
@@ -208,7 +209,7 @@ On your own domain, Cloudflare can also add scripts to your pages. “Moving to 
 - [x] The client Worker answers 404 on every owner route, even with a valid sign-in.
 - [x] Twenty uploads at once never exceed the 10-file limit.
 - [x] A real browser opens every page of the production build, uploads, downloads and decrypts a file, and reports no CSP violations. Don’t test this on Vite’s development server, because it loads scripts and styles differently.
-- [ ] The same test runs once on both live `workers.dev` addresses.
+- [x] The same test runs once on both live `workers.dev` addresses. **Result:** done by hand on a phone and a computer, with a 25 MB file and a photo. The client pages also showed no messages in Chrome and Firefox. The browser console of the live owner page wasn’t checked.
 - [x] An expired sign-in shows the reload message instead of failing silently.
 
 ## GDPR checklist
@@ -228,9 +229,9 @@ Encryption lowers the risk, but the files are still personal data, so the usual 
 - [x] Before the upload button, show who receives the files, why, when they are deleted, and a link to the privacy notice.
 - [x] Delete from R2 first, then from D1, and log the result. Add an R2 [lifecycle rule](https://developers.cloudflare.com/r2/buckets/object-lifecycles/) that removes anything older than 30 days, in case the cleanup job fails.
 - [x] State in the notice that deleted database records stay recoverable for [7 more days](https://developers.cloudflare.com/d1/platform/limits/). The files themselves are not in that database.
-- [ ] Accept Cloudflare’s data processing agreement and name Cloudflare in the notice. EU jurisdiction covers where data is stored, not where every request is handled.
+- [x] Accept Cloudflare’s data processing agreement and name Cloudflare in the notice. EU jurisdiction covers where data is stored, not where every request is handled.
 - [x] Use no analytics or advertising cookies. Mention the Access sign-in cookie in the notice.
-- [ ] Write down what you would do after a breach, including who to notify and the 72-hour deadline for telling the authority.
+- [ ] Write down what you would do after a breach, including who to notify and the 72-hour deadline for telling the authority. The draft is in `breach-plan.md`. It stays open until the owner has filled in a private copy.
 
 **If another business uses it,** that business decides why the data is collected, and you process it for them. You then need a contract that covers the points in [Article 28](https://gdpr-info.eu/art-28-gdpr/), including deletion, security and Cloudflare’s role. Until you have one, use sample files only.
 

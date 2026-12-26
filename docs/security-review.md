@@ -61,6 +61,5 @@ Tests are in `test/`. "Live" means that it can only be checked on Cloudflare.
 
 ## Still open
 
-1. Everything in `launch.md`.
-2. The empty table in `breach-plan.md`.
-3. Safari and a screen reader, which haven't been tested.
+1. The empty table in `breach-plan.md`.
+2. Safari and a screen reader, which haven't been tested.

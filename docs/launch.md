@@ -1,6 +1,6 @@
 # Launch list
 
-Every change that puts the tool online, in order. Done so far (2026-12-25): section 1, sections 3 and 4 (both Workers are online), in section 2 the bucket check, the 30-day rule and the tables, and in section 5 everything except deleting the test requests. Each change on Cloudflare needs the owner's approval first. Use made-up files only.
+Every change that puts the tool online, in order. **All of it was done by 2026-12-26**, except the authenticator app (optional) and signing out of Wrangler, which waits for the move to the own domain. The live version has the tag `v1.0.0`. Each change on Cloudflare needs the owner's approval first. Use made-up files only.
 
 `<account>` is the name in the account's `workers.dev` address. Commands are for PowerShell, in the project folder. **You** means the owner, at the computer.
 
@@ -79,9 +79,8 @@ For the upload checks, Claude needs two test links from you. The check of the cl
 
 ## 6. After the checks
 
-- **You:** link the demo (`/demo`) from your portfolio.
 - **Claude:** tick the open items in `plan.md`, update `CLAUDE.md` and the status in `README.md`, commit, and tag the commit as the live version.
-- **You:** run `npx wrangler logout`. Until then, anyone who uses this computer can change the live pages.
+- **You:** run `npx wrangler logout` when no more changes are planned. Until then, anyone who uses this computer can change the live pages.
 
 **To go back to an earlier version:** `npx wrangler rollback --config <the Worker's file>`. It doesn't change the database or the stored files.
 
