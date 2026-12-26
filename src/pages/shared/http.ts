@@ -2,7 +2,8 @@ import { CryptoError } from '../../shared/crypto/errors';
 
 export const NO_CONNECTION = 'No connection to the server. Check your internet connection and try again.';
 export const UNEXPECTED = 'The server gave an unexpected answer. Try again later.';
-export const DAILY_LIMIT = 'The service has reached its daily limit. Try again tomorrow.';
+export const TOO_MANY_REQUESTS =
+  "The service is getting too many requests. Wait a minute and try again. If that doesn't help, try again tomorrow.";
 const UNKNOWN = 'Something went wrong. Reload the page and try again.';
 
 /** An error whose message is safe to show. */
@@ -37,7 +38,8 @@ export function refusal(status: number, text: string): Failure {
   } catch {
     // Not JSON.
   }
-  if (status === 429) return new Failure(DAILY_LIMIT, 'daily-limit', status);
+  // From Cloudflare: its rate limit or the daily number of calls, which look alike here. Both stop sending.
+  if (status === 429) return new Failure(TOO_MANY_REQUESTS, 'daily-limit', status);
   return new Failure(UNEXPECTED, undefined, status);
 }
 

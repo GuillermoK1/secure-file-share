@@ -83,6 +83,27 @@ describe('build values', () => {
     expect(run.stderr).toContain(variable);
   });
 
+  it('serves each Worker on its own domain only', () => {
+    for (const [site, host] of [
+      ['owner', 'owner.gkdevservices.com'],
+      ['client', 'files.gkdevservices.com'],
+    ]) {
+      // The config files only have comments on lines of their own.
+      const text = readFileSync(path(`src/${site}-worker/wrangler.jsonc`), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+      const { routes, workers_dev, preview_urls } = JSON.parse(text) as Record<string, unknown>;
+      expect({ routes, workers_dev, preview_urls }).toEqual({
+        routes: [{ pattern: host, custom_domain: true }],
+        workers_dev: false,
+        preview_urls: false,
+      });
+    }
+    expect(
+      files('src')
+        .filter(({ text }) => /[\w-]+\.workers\.dev/.test(text))
+        .map(({ name }) => name),
+    ).toEqual([]);
+  });
+
   it('builds each page as part of its deployment', () => {
     for (const site of ['owner', 'client']) {
       expect(readFileSync(path(`src/${site}-worker/wrangler.jsonc`), 'utf8')).toContain(`pages:${site}`);

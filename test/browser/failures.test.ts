@@ -775,8 +775,10 @@ describe('the client page', () => {
     await site.api.db.prepare('UPDATE usage SET uploads_today = 0').run();
   });
 
-  it('stops at a daily limit that answers with a page instead of JSON', async () => {
-    await stopsAll('daily-html', 'The service has reached its daily limit. Try again tomorrow.', async () => {
+  it('stops at too many requests, answered with a page instead of JSON', async () => {
+    const message =
+      "Sending stopped. The service is getting too many requests. Wait a minute and try again. If that doesn't help, try again tomorrow.";
+    await stopsAll('daily-html', message, async () => {
       site.client.intercept = (incoming, response) => {
         if (incoming.method !== 'POST') return false;
         response.writeHead(429, { 'content-type': 'text/html' }).end(`<h1>Error ${randomUUID()}</h1>`);

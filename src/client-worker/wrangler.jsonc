@@ -4,8 +4,10 @@
   "main": "index.ts",
   "account_id": "f4df6b9c9d711fa4c359ce4d90bdb0ad",
   "compatibility_date": "2026-12-01",
-  "workers_dev": true,
+  // The own domain is the only way in. A deployment creates its DNS record and certificate.
+  "workers_dev": false,
   "preview_urls": false,
+  "routes": [{ "pattern": "files.gkdevservices.com", "custom_domain": true }],
   "observability": { "enabled": false },
   "send_metrics": false,
   // Builds the page before every deployment. npm finds the project from any folder inside it, which a
