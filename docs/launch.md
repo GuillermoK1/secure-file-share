@@ -2,7 +2,7 @@
 
 Every change that puts the tool online, in order. **All of it was done by 2026-12-26**, except the authenticator app (optional) and signing out of Wrangler, which waits for the move to the own domain. The live version has the tag `v1.0.0`. Each change on Cloudflare needs the owner's approval first. Use made-up files only.
 
-`<account>` is the name in the account's `workers.dev` address. Commands are for PowerShell, in the project folder. **You** means the owner, at the computer.
+Commands are for PowerShell, in the project folder. **You** means the owner, at the computer.
 
 ## 1. Before anything goes online
 
@@ -38,7 +38,7 @@ Access should be on before the page is online. If Cloudflare doesn't allow that 
 4. **Claude:** deploy it.
 
    ```powershell
-   $env:CLIENT_ORIGIN = 'https://file-requests.<account>.workers.dev'
+   $env:CLIENT_ORIGIN = 'https://files.gkdevservices.com'
    npx wrangler deploy --config src/owner-worker/wrangler.jsonc
    ```
 
@@ -84,6 +84,20 @@ For the upload checks, Claude needs two test links from you. The check of the cl
 
 **To go back to an earlier version:** `npx wrangler rollback --config <the Worker's file>`. It doesn't change the database or the stored files.
 
+## The domain
+
+Clients use `files.gkdevservices.com` and the owner `owner.gkdevservices.com`. Each address is in its Worker's Wrangler config, so a deployment creates its DNS record and certificate. `workers_dev` and `preview_urls` are off, so there is no other way in. Access protects the whole owner Worker and therefore [every address of it](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
+
+These settings are in the Cloudflare dashboard, under the domain, and not in this repository:
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| SSL/TLS > Edge Certificates > Always Use HTTPS | On | A first visit without HTTPS is redirected |
+| Configuration Rule for the two addresses | Rocket Loader, Email Obfuscation, Real User Monitoring and Zaraz off | They can add or change scripts |
+| Security > Settings > Bot Fight Mode | Off for the whole domain | It adds its own script |
+| Rate limiting rule (the free plan has one) | Path starts with `/api/`: more than 40 requests in 10 seconds from one IP address are blocked for 10 seconds | Slows down someone who wants to use up the daily limits. A client who sends 10 files needs 21 requests |
+| Redirect Rule | `gkdevservices.com` leads to `www.gkdevservices.com` | For the website, not for this tool |
+
 ## Every month
 
 Read the dependency alerts on GitHub, and run `npm audit` and `npm outdated`. A security fix in `@hpke/core`, Vue or Zod needs an update, `npm run check` and a new deployment.
@@ -92,5 +106,4 @@ Read the dependency alerts on GitHub, and run `npm audit` and `npm outdated`. A 
 
 - `RECIPIENT_NAME` is `GK Dev Services` since 2026-12-25. If the registered name is different, or another business uses the tool, put that name there and check the privacy notice again.
 - Fill in a private copy of `breach-plan.md`. The one in the repository is public.
-- Move to your own domain, as described in `plan.md`. Also turn on **Always Use HTTPS** for the zone and add a rate limiting rule for `/api/*`. Neither exists on `workers.dev`: browsers force HTTPS there, but nothing limits the number of calls.
 - If another business uses the tool, sign a contract that covers Article 28 of the GDPR first.

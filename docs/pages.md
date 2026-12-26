@@ -102,6 +102,7 @@ If the server answers `key-exists`, read the saved key and compare. If it is thi
 5. Files are sent one at a time, to save memory on a phone. For each one: read, encrypt with a new file id, reserve, send. The state is Waiting, Encrypting, Sending with a progress bar, Received with the time, or Not sent with the reason.
 6. Only the server's 200 answer counts as received. A file that failed can be sent again, with a new id and a new encryption.
 7. A failure that affects every file, such as an unusable link, a full request, full storage or the daily limit, stops the rest and says so once.
+   - A 429 that isn't the API's own JSON comes from Cloudflare: either the rate limit, which ends after seconds, or the daily number of calls, which ends at midnight UTC. The page can't tell them apart, so it stops the rest too and says: "The service is getting too many requests. Wait a minute and try again. If that doesn't help, try again tomorrow."
 8. Closing the page while files are being sent asks first.
 9. At the end, say how many files arrived and that the page can be closed. More can be added while there is room.
 

@@ -56,7 +56,7 @@ The Workers and D1 daily limits are shared with your privacy checker if both run
 
 ## Architecture
 
-Two Workers share the same storage, each with its own `workers.dev` address. Neither holds anything that can open a file.
+Two Workers share the same storage, each with its own address. Neither holds anything that can open a file.
 
 *Diagram: Files are readable only in the two browsers (architecture · who can read the files)*
 
@@ -77,7 +77,7 @@ Two Workers share the same storage, each with its own `workers.dev` address. Nei
 
 | Part | Choice | Reason |
 | --- | --- | --- |
-| Addresses | `file-requests-owner.<account>.workers.dev` for the owner, `file-requests.<account>.workers.dev` for clients | Free, and your current domain stays as it is |
+| Addresses | `owner.gkdevservices.com` for the owner, `files.gkdevservices.com` for clients. `workers.dev` was only for testing | Free, and clients see your brand |
 | Code | One repository. Both Workers share the same limits, input checks and types | A rule can’t end up different in each Worker |
 | Pages | Vue 3 + Vite, built as three static pages. The owner page goes in the owner Worker, the client and demo pages in the client Worker | The build puts scripts in separate files, so a strict security policy needs no exceptions. Static pages also use no Worker CPU |
 | API | Plain TypeScript Workers, with Zod checks on every input | Small, fast and easy to test |
